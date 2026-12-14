@@ -4,6 +4,8 @@ export function createWakeLockService({ navigatorRef = navigator, documentRef = 
   let request = null;
   let requestGeneration = 0;
   let audioContext = null;
+  let oscillator = null;
+  let disposed = false;
   function keepAudioAwake(on) {
     try {
       if (on) {
@@ -13,7 +15,7 @@ export function createWakeLockService({ navigatorRef = navigator, documentRef = 
           audioContext = new AudioContext();
           const gain = audioContext.createGain();
           gain.gain.value = 0.0005;
-          const oscillator = audioContext.createOscillator();
+          oscillator = audioContext.createOscillator();
           oscillator.frequency.value = 30;
           oscillator.connect(gain);
           gain.connect(audioContext.destination);
@@ -29,6 +31,7 @@ export function createWakeLockService({ navigatorRef = navigator, documentRef = 
     }
   }
   async function hold(on) {
+    if (disposed && on) disposed = false;
     wanted = on;
     if (!on) {
       requestGeneration++;
@@ -78,5 +81,20 @@ export function createWakeLockService({ navigatorRef = navigator, documentRef = 
     return wanted ? hold(true) : false;
   }
 
-  return Object.freeze({ hold, handleVisibilityChange, keepAudioAwake, isHeld:() => Boolean(lock) });
+  async function dispose() {
+    disposed = true;
+    wanted = false;
+    requestGeneration++;
+    try { oscillator?.stop(); } catch {}
+    try { oscillator?.disconnect(); } catch {}
+    oscillator = null;
+    if (audioContext) try { await audioContext.close(); } catch {}
+    audioContext = null;
+    const current = lock;
+    lock = null;
+    if (current) try { await current.release(); } catch {}
+    onStatus('', false);
+  }
+
+  return Object.freeze({ hold, handleVisibilityChange, keepAudioAwake, dispose, isHeld:() => Boolean(lock) });
 }

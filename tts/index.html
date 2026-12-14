@@ -8,7 +8,7 @@
 <link rel="icon" type="image/jpeg" sizes="16x16" href="../assets/images/img16x16.jpg">
 <link rel="icon" type="image/jpeg" sizes="48x48" href="../assets/images/img48x48.jpg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/images/img192x192.jpg">
-<link rel="stylesheet" href="../styles.css?v=20261214-1014">
+<link rel="stylesheet" href="../styles.css?v=20261214-1101">
 </head>
 <body class="tts-page">
 <main>
@@ -64,6 +64,10 @@
           <span>Atur bahasa dan suara, lalu tekan Putar.</span>
         </div>
         <div id="reader" class="reader" hidden aria-label="Teks yang sedang dibacakan"></div>
+        <div id="resume-actions" class="resume-actions" hidden>
+          <button id="resume-last" class="small" type="button">Lanjutkan dari terakhir</button>
+          <button id="restart-reading" class="small" type="button">Mulai dari awal</button>
+        </div>
       </aside>
     </div>
 
@@ -228,6 +232,7 @@
     <div class="tts-feedback">
       <div id="status" class="status" role="status" aria-live="polite"></div>
       <div id="notice" class="notice" hidden></div>
+      <div id="android-warning" class="android-warning" hidden>Mode suara perangkat bisa berhenti saat pindah aplikasi atau layar mati.</div>
       <div id="app-version" class="app-version" aria-live="polite">Versi web: memuat…</div>
     </div>
   </section>
@@ -241,6 +246,6 @@
   </section>
 </main>
 
-<script type="module" src="../script.js?v=20261214-1014"></script>
+<script type="module" src="../script.js?v=20261214-1101"></script>
 </body>
 </html>

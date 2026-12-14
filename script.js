@@ -58,6 +58,8 @@ function bootTtsApp() {
     muat:$('muat'), berkas:$('berkas'), bersih:$('bersih'), tema:$('tema'),
     panel:$('panel'), atur:$('atur'), aturInfo:$('atur-info'), tutup:$('tutup'),
     modeBaca:$('mode-baca'), translateInfo:$('translate-info'),
+    resumeActions:$('resume-actions'), resumeLast:$('resume-last'), restartReading:$('restart-reading'),
+    androidWarning:$('android-warning'),
     translateProgress:$('translate-progress'), translateProgressText:$('translate-progress-text'),
     translateProgressValue:$('translate-progress-value'), translateProgressBar:$('translate-progress-bar')
   };
@@ -214,6 +216,7 @@ function bootTtsApp() {
         'tts:bahasa': () => storage.getLanguage(),
         'tts:bahasa_preference': () => storage.getLanguagePreference(),
         'tts:suara': () => storage.getVoice(),
+        'tts:google_default_applied': () => storage.getGoogleDefaultApplied() ? '1' : null,
         'tts:kecepatan': () => storage.getSetting('rate'),
         'tts:nada': () => storage.getSetting('pitch'),
         'tts:volume': () => storage.getSetting('volume'),
@@ -230,6 +233,7 @@ function bootTtsApp() {
         'tts:bahasa': () => storage.setLanguage(value),
         'tts:bahasa_preference': () => storage.setLanguagePreference(value),
         'tts:suara': () => storage.setVoice(value),
+        'tts:google_default_applied': () => storage.setGoogleDefaultApplied(value === true || value === '1'),
         'tts:kecepatan': () => storage.setSetting('rate', value),
         'tts:nada': () => storage.setSetting('pitch', value),
         'tts:volume': () => storage.setSetting('volume', value),
@@ -280,7 +284,10 @@ function bootTtsApp() {
     // Migrasi satu kali: jadikan suara Google online sebagai default baru.
     // Setelah migrasi, pilihan manual pengguna tetap disimpan dan dipulihkan.
     const googleDefaultApplied = store.get('tts:google_default_applied', null) === '1';
-    const prevVoice = googleDefaultApplied ? (savedVoice || currentVoice) : null;
+    // Perangkat yang sudah memiliki pilihan suara berasal dari versi sebelum
+    // marker migrasi tersedia. Perlakukan pilihan itu sebagai keputusan pengguna.
+    const preserveExistingVoice = Boolean(savedVoice || currentVoice);
+    const prevVoice = preserveExistingVoice ? (savedVoice || currentVoice) : null;
     el.bahasa.innerHTML = '';
     el.suara.innerHTML = '';
     if (!voices.length) {
@@ -315,8 +322,8 @@ function bootTtsApp() {
     fillVoices(prevVoice);
     if (!googleDefaultApplied) {
       store.set('tts:google_default_applied', '1');
-      store.set('tts:bahasa', normalizeLocale(el.bahasa.value));
-      store.set('tts:suara', el.suara.value);
+      if (!savedLang) store.set('tts:bahasa', normalizeLocale(el.bahasa.value));
+      if (!savedVoice) store.set('tts:suara', el.suara.value);
     }
 
     const adaID = langList.some(l => normalizeLocale(l).startsWith('id'));
@@ -552,14 +559,12 @@ function bootTtsApp() {
   });
   el.teks.addEventListener('input', () => {
     cancelActiveSession('Teks diubah.');
+    el.resumeActions.hidden = true;
     updateCount();
   });
   el.teks.value = '';
   window.addEventListener('pageshow', event => {
-    if (event.persisted) {
-      el.teks.value = '';
-      updateCount();
-    }
+    if (event.persisted) restoreStoredSession();
   });
   updateCount();
 
@@ -633,6 +638,8 @@ function bootTtsApp() {
   // hanya dipotong bila > max, dan sebisa mungkin di koma.
   /* ---------- pemutaran ---------- */
   let queue = [], idx = 0, state = 'idle', token = 0, source = '', speechCancelled = false, chunkTimer = null, stalledRetries = 0;
+  let currentCharOffset = 0, pendingResumeIndex = 0, activeHistoryText = null, saveTimer = null;
+  let historyController;
   // undefined = belum ada sesi, sehingga Uji Suara mengikuti select.
   // null = sesi sengaja tidak menemukan voice khusus dan hanya memakai lang.
   let playbackVoice, playbackLang = null;
@@ -653,7 +660,95 @@ function bootTtsApp() {
 
   const wakeLockService = createWakeLockService({ onStatus:setWakeLockMessage });
 
-  document.addEventListener('visibilitychange', () => wakeLockService.handleVisibilityChange());
+  function readingSessionSnapshot(status = state) {
+    const text = el.teks.value.replace(/\r/g, '');
+    if (!text.trim()) return null;
+    const voice = playbackVoice || voices.find(item => item.name === el.suara.value);
+    return {
+      text,
+      historyCreatedAt:null,
+      chunkIndex:Math.max(0, idx),
+      charOffset:Math.max(0, currentCharOffset),
+      status:status === 'playing' ? 'playing' : 'paused',
+      language:playbackLang || el.bahasa.value,
+      voiceURI:voice?.voiceURI || null,
+      voiceName:voice?.name || el.suara.value || null,
+      rate:+el.rate.value,
+      pitch:+el.pitch.value,
+      volume:+el.volume.value,
+      textSize:+el.textSize.value,
+      timestamp:new Date().toISOString()
+    };
+  }
+
+  function saveReadingSession(immediate = false) {
+    const write = () => {
+      saveTimer = null;
+      const session = readingSessionSnapshot();
+      if (!session) return;
+      storage.setReadingSession(session);
+      historyController?.updateProgress(activeHistoryText || session.text, session);
+    };
+    if (immediate) {
+      clearTimeout(saveTimer);
+      write();
+      return;
+    }
+    if (!saveTimer) saveTimer = setTimeout(write, 700);
+  }
+
+  function showResumeChoice(session, message = 'Posisi bacaan terakhir dipulihkan.') {
+    if (!session?.text) return false;
+    el.teks.value = session.text;
+    updateCount();
+    queue = chunkText(session.text);
+    source = session.text;
+    pendingResumeIndex = Math.min(Math.max(0, session.chunkIndex || 0), Math.max(0, queue.length - 1));
+    idx = pendingResumeIndex;
+    currentCharOffset = Math.max(0, session.charOffset || 0);
+    readerController.render(source, queue);
+    readerController.mark(idx);
+    setProgress(idx);
+    remaining = estimateFrom(idx);
+    showTime();
+    el.resumeActions.hidden = false;
+    el.status.textContent = message;
+    return true;
+  }
+
+  function restoreStoredSession() {
+    const session = storage.getReadingSession();
+    if (!session) return false;
+    setVal('rate', session.rate);
+    setVal('pitch', session.pitch);
+    setVal('volume', session.volume);
+    setVal('textSize', session.textSize);
+    return showResumeChoice(session);
+  }
+
+  document.addEventListener('visibilitychange', async () => {
+    try {
+      if (document.visibilityState === 'hidden') {
+        saveReadingSession(true);
+        await wakeLockService.handleVisibilityChange();
+        return;
+      }
+      await wakeLockService.handleVisibilityChange();
+      if (state === 'playing') {
+        wakeLockService.hold(true);
+        if (!synth.speaking && !synth.pending) {
+          const restored = storage.getReadingSession();
+          if (restored?.status === 'playing') {
+            try { jumpTo(Math.min(restored.chunkIndex, queue.length - 1)); }
+            catch { showResumeChoice(restored, 'Pemutaran latar berhenti. Tekan Lanjutkan dari terakhir.'); }
+          }
+        }
+      }
+    } catch {
+      const restored = storage.getReadingSession();
+      if (restored) showResumeChoice(restored, 'Pemutaran latar berhenti. Tekan Lanjutkan dari terakhir.');
+    }
+  });
 
   // Beberapa browser Chromium turunan hanya mengizinkan permintaan Wake Lock
   // langsung dari interaksi pengguna. Coba lagi pada sentuhan saat membaca.
@@ -666,8 +761,12 @@ function bootTtsApp() {
     // Oscillator keep-awake membantu perangkat mobile, tetapi pada audio
     // desktop tertentu justru berebut kanal dengan speech synthesis dan
     // membuat suara patah-patah.
-    wakeLockService.keepAudioAwake(s === 'playing' && matchMedia('(max-width: 600px)').matches);
-    wakeLockService.hold(s === 'playing');
+    if (s === 'playing') {
+      wakeLockService.keepAudioAwake(matchMedia('(max-width: 600px)').matches);
+      wakeLockService.hold(true);
+    } else {
+      wakeLockService.dispose();
+    }
     el.player.dataset.state = s;
     const lbl = s === 'playing' ? 'Jeda' : s === 'paused' ? 'Lanjutkan' : s === 'preparing' ? 'Menyiapkan' : 'Putar';
     el.putar.setAttribute('aria-label', lbl);
@@ -741,6 +840,8 @@ function bootTtsApp() {
   function jumpTo(i){
     token++; cancelSpeech();
     idx = i;
+    currentCharOffset = 0;
+    saveReadingSession();
     playerController.skip({ index:idx, queueLength:queue.length });
     // Android Chrome sering membuang speak() yang dipanggil tepat setelah
     // cancel(); beri jeda singkat agar suara benar-benar keluar.
@@ -751,6 +852,8 @@ function bootTtsApp() {
   function next(myToken){
     if (myToken !== token) return;
     if (idx >= queue.length){ finish('Selesai dibacakan.', true); return; }
+    currentCharOffset = 0;
+    saveReadingSession();
     readerController.mark(idx);
     readerController.center(idx);
     el.pLabel.textContent = 'Membacakan…';
@@ -823,12 +926,15 @@ function bootTtsApp() {
       const boundaryAt = performance.now();
       hasKaraokeBoundary = true;
       karaokeChar = boundaryChar;
+      currentCharOffset = boundaryChar;
       karaokeAt = boundaryAt;
       readerController.markWord(idx, karaokeChar);
+      saveReadingSession();
     });
   }
 
   function finish(msg, completed){
+    if (!completed) saveReadingSession(true);
     token++; cancelSpeech();
     translationService.cancel();
     appState.transitionTranslation('idle', { progress:0 });
@@ -840,6 +946,8 @@ function bootTtsApp() {
     el.pLabel.textContent = completed ? 'Selesai' : 'Siap diputar';
     el.status.textContent = msg;
     playerController.stop(msg);
+    wakeLockService.dispose();
+    if (completed) storage.clearReadingSession();
   }
 
   function cancelActiveSession(message = ''){
@@ -862,7 +970,7 @@ function bootTtsApp() {
     return true;
   }
 
-  async function start(){
+  async function start(resumeIndex = 0){
     const original = el.teks.value.replace(/\r/g, '');
     if (!original.trim()){ el.status.textContent = 'Isi teks dulu sebelum memutar.'; el.teks.focus(); return; }
     if (state !== 'idle') return;
@@ -911,10 +1019,15 @@ function bootTtsApp() {
     }
     if (startToken !== token || !playerController.isCurrent(playerSession)) return;
     if (!speechCancelled && (synth.speaking || synth.pending)) cancelSpeech();
-    queue = chunkText(source); idx = 0; stalledRetries = 0;
+    queue = chunkText(source); idx = Math.min(Math.max(0, resumeIndex), Math.max(0, queue.length - 1)); stalledRetries = 0;
+    currentCharOffset = 0;
     readerController.render(source, queue);
     playerController.play({ index:idx, queueLength:queue.length });
     historyController.add(original.trim());
+    activeHistoryText = original.trim();
+    el.resumeActions.hidden = true;
+    updateMediaSession();
+    saveReadingSession(true);
     next(startToken);
   }
 
@@ -922,10 +1035,12 @@ function bootTtsApp() {
   // diam setelah resume dan onend tidak pernah terpanggil). Karena itu jeda =
   // hentikan ucapan, lanjut = ucapkan ulang kalimat yang sedang aktif.
   function pause(){
+    saveReadingSession(true);
     token++; cancelSpeech();
     playerController.pause({ index:idx, queueLength:queue.length });
     setProgress(idx);
     remaining = estimateFrom(idx); showTime();
+    wakeLockService.dispose();
   }
   function resume(){
     el.pLabel.textContent = 'Membacakan…';
@@ -937,6 +1052,14 @@ function bootTtsApp() {
     if (state === 'playing'){ pause(); return; }
     if (state === 'paused'){ resume(); return; }
     start();
+  };
+
+  el.resumeLast.onclick = () => start(pendingResumeIndex);
+  el.restartReading.onclick = () => {
+    pendingResumeIndex = 0;
+    currentCharOffset = 0;
+    el.resumeActions.hidden = true;
+    start(0);
   };
 
   el.berhenti.onclick = () => {
@@ -960,7 +1083,14 @@ function bootTtsApp() {
     say('Halo, ini contoh suara yang dipilih.', () => { el.status.textContent = ''; }, () => { el.status.textContent = 'Uji suara gagal.'; }, null, snapshot);
   };
 
-  window.addEventListener('beforeunload', cancelSpeech);
+  window.addEventListener('beforeunload', () => {
+    saveReadingSession(true);
+    cancelSpeech();
+  });
+  window.addEventListener('pagehide', () => {
+    saveReadingSession(true);
+    wakeLockService.dispose();
+  });
 
   /* ---------- file & bersihkan ---------- */
   el.muat.onclick = () => el.berkas.click();
@@ -1003,7 +1133,17 @@ function bootTtsApp() {
       date.dateTime = item.createdAt || '';
       b.className = 'txt'; b.type = 'button'; b.title = item.text;
       b.append(title, date);
-      b.onclick = () => { el.teks.value = item.text; updateCount(); el.teks.focus(); };
+      b.onclick = () => {
+        activeHistoryText = item.text;
+        const session = {
+          text:item.text,
+          chunkIndex:item.progress?.chunkIndex || 0,
+          charOffset:item.progress?.charOffset || 0
+        };
+        showResumeChoice(session, item.progress ? 'Riwayat dimuat pada posisi terakhir.' : 'Riwayat dimuat dari awal.');
+        if (!item.progress) el.resumeLast.textContent = 'Lanjutkan dari terakhir';
+        el.teks.focus();
+      };
       const d = document.createElement('button');
       d.className = 'small'; d.type = 'button'; d.textContent = 'Hapus';
       d.setAttribute('aria-label', 'Hapus dari riwayat');
@@ -1011,9 +1151,35 @@ function bootTtsApp() {
       li.append(b, d); el.riwayat.appendChild(li);
     });
   }
-  const historyController = createHistoryController({ storage, onChange:renderHistory });
+  historyController = createHistoryController({ storage, onChange:renderHistory });
   historyController.render();
   setState('idle');
+  el.androidWarning.hidden = !/Android/i.test(navigator.userAgent || '');
+
+  function updateMediaSession(){
+    if (!('mediaSession' in navigator)) return;
+    try {
+      const title = (source || el.teks.value).trim().replace(/\s+/g, ' ').slice(0, 80) || 'Pembaca Teks';
+      if ('MediaMetadata' in window) navigator.mediaSession.metadata = new MediaMetadata({
+        title,
+        artist:'Langsurya',
+        album:'Pembaca Teks'
+      });
+      const actions = {
+        play:() => state === 'paused' ? resume() : state === 'idle' ? start(pendingResumeIndex) : undefined,
+        pause:() => state === 'playing' ? pause() : undefined,
+        stop:() => finish('Dihentikan.'),
+        previoustrack:() => skip(-1),
+        nexttrack:() => skip(1)
+      };
+      Object.entries(actions).forEach(([action, handler]) => {
+        try { navigator.mediaSession.setActionHandler(action, handler); } catch {}
+      });
+    } catch {}
+  }
+
+  updateMediaSession();
+  restoreStoredSession();
 }
 
 bootTtsApp();

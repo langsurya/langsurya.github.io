@@ -11,11 +11,13 @@ export const STORAGE_KEYS = Object.freeze({
   language: 'tts:bahasa',
   languagePreference: 'tts:bahasa_preference',
   voice: 'tts:suara',
+  googleDefaultApplied: 'tts:google_default_applied',
   rate: 'tts:kecepatan',
   pitch: 'tts:nada',
   volume: 'tts:volume',
   textSize: 'tts:ukuran-teks',
-  history: 'tts:riwayat'
+  history: 'tts:riwayat',
+  readingSession: 'tts:sesi_bacaan'
 });
 
 export const SETTING_LIMITS = Object.freeze({
