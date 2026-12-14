@@ -286,10 +286,10 @@ input[type=range]::-moz-range-thumb{
   }
   .p-main{grid-column:1/-1;grid-row:1;min-width:0}
   .skip-btn{width:44px;height:44px}
-  #mundur{grid-column:1;grid-row:2}
-  #putar{grid-column:2;grid-row:2;width:50px;height:50px}
-  #maju{grid-column:3;grid-row:2}
-  #berhenti{grid-column:4;grid-row:2;width:44px;height:44px}
+  #berhenti{grid-column:1;grid-row:2;width:44px;height:44px}
+  #mundur{grid-column:2;grid-row:2}
+  #putar{grid-column:3;grid-row:2;width:50px;height:50px;justify-self:center}
+  #maju{grid-column:4;grid-row:2}
   #uji{grid-column:5;grid-row:2;min-height:44px;padding:8px 10px;white-space:nowrap}
   .p-top{gap:6px;font-size:.82rem}
   .p-count{margin-left:auto}
