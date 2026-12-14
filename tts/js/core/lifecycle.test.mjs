@@ -7,6 +7,7 @@ import { detectLanguageByText, shouldApplyDetectedLanguage, snapshotSelectedVoic
 import { createWakeLockService } from '../services/wake-lock-service.js';
 import { normalizeTextForSpeech } from '../services/speech-service.js';
 import { chunkText } from '../controllers/reader-controller.js';
+import { clampRemaining, describeTime, estimateSeconds, formatClock } from './time-estimator.js';
 
 const acronymPronunciations = {
   BPJS:'be pe je es',
@@ -254,4 +255,59 @@ test('wake lock remains optional when unsupported', async () => {
   });
   assert.equal(await service.hold(true), false);
   assert.equal(service.isHeld(), false);
+});
+
+/* ---------- waktu sisa / total ---------- */
+
+test('format waktu memakai mm:ss dan h:mm:ss tanpa tanda minus', () => {
+  assert.equal(formatClock(0), '00:00');
+  assert.equal(formatClock(5.2), '00:06');
+  assert.equal(formatClock(2013), '33:33');
+  assert.equal(formatClock(2710), '45:10');
+  assert.equal(formatClock(3661), '1:01:01');
+  assert.equal(formatClock(-12), '00:00');
+});
+
+test('teks kosong menampilkan --:-- / --:--', () => {
+  assert.equal(estimateSeconds([], 0, 1), 0);
+  assert.deepEqual(describeTime(0, 0, false), {
+    text:'--:-- / --:--',
+    ariaLabel:'Sisa waktu / total waktu (perkiraan)'
+  });
+});
+
+test('satu chunk: total sama dengan sisa dari awal', () => {
+  const queue = [{ text:'a'.repeat(140) }];
+  assert.equal(estimateSeconds(queue, 0, 1), 10);
+  assert.equal(estimateSeconds(queue, 1, 1), 0);
+  assert.equal(describeTime(10, 10, true).text, '00:10 / 00:10');
+});
+
+test('banyak chunk: sisa adalah total dikurangi bagian yang sudah dibaca', () => {
+  const queue = [{ text:'a'.repeat(140) }, { text:'b'.repeat(70) }, { text:'c'.repeat(70) }];
+  const total = estimateSeconds(queue, 0, 1);
+  assert.equal(total, 20);
+  assert.equal(estimateSeconds(queue, 1, 1), 10);
+  assert.equal(estimateSeconds(queue, 2, 1), 5);
+  assert.equal(describeTime(estimateSeconds(queue, 1, 1), total, true).text, '00:10 / 00:20');
+});
+
+test('mengganti kecepatan mengubah total dan sisa dengan rasio yang sama', () => {
+  const queue = [{ text:'a'.repeat(140) }, { text:'b'.repeat(140) }];
+  const total1x = estimateSeconds(queue, 0, 1);
+  const total2x = estimateSeconds(queue, 0, 2);
+  assert.equal(total1x, 20);
+  assert.equal(total2x, 10);
+  assert.equal(estimateSeconds(queue, 1, 2), 5);
+  // rate tidak valid kembali ke 1x, bukan NaN/Infinity.
+  assert.equal(estimateSeconds(queue, 0, 0), total1x);
+});
+
+test('sisa waktu di akhir bacaan adalah nol dan tidak melebihi total', () => {
+  const queue = [{ text:'a'.repeat(140) }];
+  const total = estimateSeconds(queue, 0, 1);
+  assert.equal(estimateSeconds(queue, queue.length, 1), 0);
+  assert.equal(clampRemaining(-5, total), 0);
+  assert.equal(clampRemaining(total + 999, total), total);
+  assert.equal(describeTime(0, total, true).text, '00:00 / 00:10');
 });

@@ -17,7 +17,10 @@ export const STORAGE_KEYS = Object.freeze({
   volume: 'tts:volume',
   textSize: 'tts:ukuran-teks',
   history: 'tts:riwayat',
-  readingSession: 'tts:sesi_bacaan'
+  readingSession: 'tts:sesi_bacaan',
+  fullPreview: 'tts:pratinjau_penuh',
+  lockScreen: 'tts:kunci_layar',
+  lockHint: 'tts:catatan_kunci'
 });
 
 export const SETTING_LIMITS = Object.freeze({

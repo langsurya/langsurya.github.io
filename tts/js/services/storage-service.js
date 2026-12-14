@@ -148,6 +148,32 @@ export function createStorageService(storage = window.localStorage) {
       } catch {
         return false;
       }
+    },
+    getFullPreview() {
+      return readJson(storage, STORAGE_KEYS.fullPreview) === true;
+    },
+    setFullPreview(open) {
+      return writeJson(storage, STORAGE_KEYS.fullPreview, Boolean(open));
+    },
+    getLockScreen() {
+      return readJson(storage, STORAGE_KEYS.lockScreen) === true;
+    },
+    setLockScreen(locked) {
+      return writeJson(storage, STORAGE_KEYS.lockScreen, Boolean(locked));
+    },
+    clearLockScreen() {
+      try {
+        storage.removeItem(STORAGE_KEYS.lockScreen);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    getLockHintDismissed() {
+      return readJson(storage, STORAGE_KEYS.lockHint) === true;
+    },
+    setLockHintDismissed(dismissed) {
+      return writeJson(storage, STORAGE_KEYS.lockHint, Boolean(dismissed));
     }
   });
 }

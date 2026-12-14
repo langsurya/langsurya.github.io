@@ -8,7 +8,7 @@
 <link rel="icon" type="image/jpeg" sizes="16x16" href="../assets/images/img16x16.jpg">
 <link rel="icon" type="image/jpeg" sizes="48x48" href="../assets/images/img48x48.jpg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/images/img192x192.jpg">
-<link rel="stylesheet" href="../styles.css?v=20261214-1101">
+<link rel="stylesheet" href="../styles.css?v=20261214-1200">
 </head>
 <body class="tts-page">
 <main>
@@ -50,13 +50,29 @@
         </div>
       </div>
 
-      <aside class="tts-output-pane" aria-labelledby="output-title">
+      <aside id="preview-pane" class="tts-output-pane" aria-labelledby="output-title">
         <div class="pane-heading">
           <div>
             <span class="pane-kicker">PRATINJAU</span>
             <h2 id="output-title">Pratinjau bacaan</h2>
           </div>
-          <span class="live-badge"><i aria-hidden="true"></i> Aktif</span>
+          <div class="pane-heading-actions">
+            <span class="live-badge"><i aria-hidden="true"></i> Aktif</span>
+            <button id="perbesar" class="icon-btn preview-expand" type="button" aria-label="Perbesar pratinjau" aria-expanded="false" aria-controls="preview-pane" title="Perbesar pratinjau">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5h2V6h3V4zm6 0v2h3v3h2V4h-5zM4 15v5h5v-2H6v-3H4zm14 3h-3v2h5v-5h-2v3z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="reader-full-head">
+          <div class="reader-full-labels">
+            <span class="pane-kicker">PRATINJAU PENUH</span>
+            <strong id="reader-full-title">—</strong>
+          </div>
+          <div class="reader-full-actions">
+            <button id="teks-kecil" class="icon-btn" type="button" aria-label="Perkecil ukuran teks" title="Perkecil ukuran teks">A−</button>
+            <button id="teks-besar" class="icon-btn" type="button" aria-label="Perbesar ukuran teks" title="Perbesar ukuran teks">A+</button>
+            <button id="tutup-pratinjau" class="icon-btn" type="button" aria-label="Tutup pratinjau penuh" title="Tutup pratinjau penuh (Esc)">✕</button>
+          </div>
         </div>
         <div id="reader-empty" class="reader-empty">
           <div class="reader-empty-icon" aria-hidden="true">Aa</div>
@@ -64,6 +80,7 @@
           <span>Atur bahasa dan suara, lalu tekan Putar.</span>
         </div>
         <div id="reader" class="reader" hidden aria-label="Teks yang sedang dibacakan"></div>
+        <button id="ikuti-bacaan" class="follow-btn" type="button" hidden>Kembali ke bacaan</button>
         <div id="resume-actions" class="resume-actions" hidden>
           <button id="resume-last" class="small" type="button">Lanjutkan dari terakhir</button>
           <button id="restart-reading" class="small" type="button">Mulai dari awal</button>
@@ -203,32 +220,6 @@
       </div>
     </div>
 
-    <div id="player" class="player" data-state="idle">
-      <button id="mundur" class="icon-btn skip-btn" type="button" aria-label="Mundur 10 detik" data-tip="Mundur 10 detik" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16.5" text-anchor="middle">10</text></svg>
-      </button>
-      <button id="putar" class="play-btn" type="button" aria-label="Putar" title="Putar (Ctrl+Enter)">
-        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
-      </button>
-      <button id="maju" class="icon-btn skip-btn" type="button" aria-label="Maju 10 detik" data-tip="Maju 10 detik" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16.5" text-anchor="middle">10</text></svg>
-      </button>
-      <div class="p-main">
-        <div class="p-top">
-          <span id="p-label" class="p-label">Siap diputar</span>
-          <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <span id="p-count" class="p-count"></span>
-          <span id="p-time" class="p-time" title="Perkiraan sisa waktu">--:--</span>
-        </div>
-        <div class="p-track"><div id="p-bar" class="p-bar"></div></div>
-      </div>
-      <button id="berhenti" class="icon-btn danger" type="button" aria-label="Berhenti" title="Berhenti (Esc)" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
-      </button>
-      <button id="atur" class="ghost-btn" type="button" aria-expanded="false" aria-controls="panel" title="Kecepatan, nada, volume, dan ukuran teks">⚙ <span id="atur-info">1× · 100%</span></button>
-    </div>
-
     <div class="tts-feedback">
       <div id="status" class="status" role="status" aria-live="polite"></div>
       <div id="notice" class="notice" hidden></div>
@@ -246,6 +237,59 @@
   </section>
 </main>
 
-<script type="module" src="../script.js?v=20261214-1101"></script>
+<footer id="tts-footer" class="player-dock" aria-label="Pemutar teks">
+  <div id="catatan-kunci" class="player-dock-note" hidden>
+    <span>Kunci hanya memblokir sentuhan di aplikasi. Tombol daya dan tombol navigasi HP tetap berfungsi.</span>
+    <button id="tutup-catatan-kunci" class="icon-btn" type="button" aria-label="Tutup catatan kunci">✕</button>
+  </div>
+  <div id="player" class="player" data-state="idle">
+    <button id="mundur" class="icon-btn skip-btn" type="button" aria-label="Mundur 10 detik" data-tip="Mundur 10 detik" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16.5" text-anchor="middle">10</text></svg>
+    </button>
+    <button id="putar" class="play-btn" type="button" aria-label="Putar" title="Putar (Ctrl+Enter)">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+    </button>
+    <button id="maju" class="icon-btn skip-btn" type="button" aria-label="Maju 10 detik" data-tip="Maju 10 detik" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16.5" text-anchor="middle">10</text></svg>
+    </button>
+    <div class="p-main">
+      <div class="p-top">
+        <span id="p-label" class="p-label">Siap diputar</span>
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span id="p-count" class="p-count"></span>
+        <span id="p-time" class="p-time" title="Perkiraan sisa / total waktu" aria-label="Sisa waktu / total waktu (perkiraan)">--:-- / --:--</span>
+      </div>
+      <div class="p-track"><div id="p-bar" class="p-bar"></div></div>
+    </div>
+    <button id="berhenti" class="icon-btn danger" type="button" aria-label="Berhenti" title="Berhenti (Esc)" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+    </button>
+    <button id="perbesarFooter" class="icon-btn dock-icon" type="button" aria-label="Perbesar pratinjau" aria-expanded="false" aria-controls="preview-pane" title="Perbesar pratinjau" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5h2V6h3V4zm6 0v2h3v3h2V4h-5zM4 15v5h5v-2H6v-3H4zm14 3h-3v2h5v-5h-2v3z"/></svg>
+    </button>
+    <button id="kunci" class="icon-btn dock-icon" type="button" aria-label="Kunci layar" title="Kunci layar" aria-pressed="false" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1V7a5 5 0 0 0-5-5zm3 8H9V7a3 3 0 0 1 6 0v3z"/></svg>
+    </button>
+    <button id="atur" class="ghost-btn" type="button" aria-expanded="false" aria-controls="panel" aria-label="Pengaturan suara" title="Kecepatan, nada, volume, dan ukuran teks">⚙ <span id="atur-info">1× · 100%</span></button>
+  </div>
+</footer>
+
+<div id="kunci-overlay" class="lock-overlay" role="dialog" aria-modal="true" aria-labelledby="kunci-judul" aria-describedby="kunci-status" hidden>
+  <div class="lock-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1V7a5 5 0 0 0-5-5zm3 8H9V7a3 3 0 0 1 6 0v3z"/></svg>
+  </div>
+  <h2 id="kunci-judul">Layar terkunci</h2>
+  <p id="kunci-teks" class="lock-text">—</p>
+  <p id="kunci-status" class="lock-status">Dijeda</p>
+  <div class="lock-track" aria-hidden="true"><div id="kunci-bar" class="lock-bar"></div></div>
+  <p id="kunci-waktu" class="lock-time">--:-- / --:--</p>
+  <button id="buka-kunci" class="lock-unlock" type="button">
+    <span class="lock-unlock-fill" aria-hidden="true"></span>
+    <span class="lock-unlock-label">Tahan 1,5 detik untuk membuka</span>
+  </button>
+</div>
+
+<script type="module" src="../script.js?v=20261214-1200"></script>
 </body>
 </html>

@@ -19,7 +19,8 @@ const [
   { chunkText, createReaderController },
   { createPlayerController },
   { createSettingsController },
-  { createHistoryController }
+  { createHistoryController },
+  { estimateSeconds, describeTime, clampRemaining }
 ] = await Promise.all([
   import(withVersion('./tts/js/config/constants.js')),
   import(withVersion('./tts/js/core/app-state.js')),
@@ -43,7 +44,8 @@ const [
   import(withVersion('./tts/js/controllers/reader-controller.js')),
   import(withVersion('./tts/js/controllers/player-controller.js')),
   import(withVersion('./tts/js/controllers/settings-controller.js')),
-  import(withVersion('./tts/js/controllers/history-controller.js'))
+  import(withVersion('./tts/js/controllers/history-controller.js')),
+  import(withVersion('./tts/js/core/time-estimator.js'))
 ]);
 
 function bootTtsApp() {
@@ -61,7 +63,14 @@ function bootTtsApp() {
     resumeActions:$('resume-actions'), resumeLast:$('resume-last'), restartReading:$('restart-reading'),
     androidWarning:$('android-warning'),
     translateProgress:$('translate-progress'), translateProgressText:$('translate-progress-text'),
-    translateProgressValue:$('translate-progress-value'), translateProgressBar:$('translate-progress-bar')
+    translateProgressValue:$('translate-progress-value'), translateProgressBar:$('translate-progress-bar'),
+    dock:$('tts-footer'), previewPane:$('preview-pane'), perbesar:$('perbesar'),
+    perbesarFooter:$('perbesarFooter'), tutupPratinjau:$('tutup-pratinjau'),
+    readerFullTitle:$('reader-full-title'), followBtn:$('ikuti-bacaan'),
+    teksKecil:$('teks-kecil'), teksBesar:$('teks-besar'),
+    kunci:$('kunci'), lockOverlay:$('kunci-overlay'), lockText:$('kunci-teks'),
+    lockStatus:$('kunci-status'), lockBar:$('kunci-bar'), kunciWaktu:$('kunci-waktu'),
+    bukaKunci:$('buka-kunci'), lockNote:$('catatan-kunci'), closeLockNote:$('tutup-catatan-kunci')
   };
 
   /* ---------- dropdown modern ---------- */
@@ -221,7 +230,10 @@ function bootTtsApp() {
         'tts:nada': () => storage.getSetting('pitch'),
         'tts:volume': () => storage.getSetting('volume'),
         'tts:ukuran-teks': () => storage.getSetting('textSize'),
-        'tts:riwayat': () => storage.getHistory()
+        'tts:riwayat': () => storage.getHistory(),
+        'tts:pratinjau_penuh': () => storage.getFullPreview(),
+        'tts:kunci_layar': () => storage.getLockScreen(),
+        'tts:catatan_kunci': () => storage.getLockHintDismissed()
       };
       const value = readers[key]?.();
       return value === null || value === undefined ? fallback : value;
@@ -238,7 +250,10 @@ function bootTtsApp() {
         'tts:nada': () => storage.setSetting('pitch', value),
         'tts:volume': () => storage.setSetting('volume', value),
         'tts:ukuran-teks': () => storage.setSetting('textSize', value),
-        'tts:riwayat': () => storage.setHistory(value)
+        'tts:riwayat': () => storage.setHistory(value),
+        'tts:pratinjau_penuh': () => storage.setFullPreview(value === true),
+        'tts:kunci_layar': () => (value === true ? storage.setLockScreen(true) : storage.clearLockScreen()),
+        'tts:catatan_kunci': () => storage.setLockHintDismissed(value === true)
       };
       return writers[key]?.() ?? false;
     }
@@ -500,6 +515,9 @@ function bootTtsApp() {
     if (k === 'textSize') el.reader.style.setProperty('--reader-scale', v);
     if (el.aturInfo) el.aturInfo.textContent =
       ctl.rate.fmt(+el.rate.value) + ' · ' + ctl.volume.fmt(+el.volume.value);
+    // Di footer sempit teks nilai disembunyikan; aria-label tetap informatif.
+    if (el.atur) el.atur.setAttribute('aria-label',
+      'Pengaturan suara: kecepatan ' + ctl.rate.fmt(+el.rate.value) + ', volume ' + ctl.volume.fmt(+el.volume.value));
   }
 
   function setVal(k, v){
@@ -709,10 +727,11 @@ function bootTtsApp() {
     readerController.render(source, queue);
     readerController.mark(idx);
     setProgress(idx);
-    remaining = estimateFrom(idx);
-    showTime();
+    recalcTime();
     el.resumeActions.hidden = false;
     el.status.textContent = message;
+    syncFooterState();
+    if (el.readerFullTitle && fullPreviewOpen) el.readerFullTitle.textContent = previewTitle();
     return true;
   }
 
@@ -734,6 +753,13 @@ function bootTtsApp() {
         return;
       }
       await wakeLockService.handleVisibilityChange();
+      if (locked){
+        // Layar terkunci tidak boleh mengubah sesi bacaan; cukup pastikan
+        // wake lock kembali aktif bila masih memutar.
+        if (state === 'playing') wakeLockService.hold(true);
+        syncLockOverlay();
+        return;
+      }
       if (state === 'playing') {
         wakeLockService.hold(true);
         if (!synth.speaking && !synth.pending) {
@@ -753,7 +779,7 @@ function bootTtsApp() {
   // Beberapa browser Chromium turunan hanya mengizinkan permintaan Wake Lock
   // langsung dari interaksi pengguna. Coba lagi pada sentuhan saat membaca.
   document.addEventListener('pointerdown', () => {
-    if (state === 'playing' && !wakeLockService.isHeld()) wakeLockService.hold(true);
+    if (state === 'playing' && !wakeLockService.isHeld()) wakeLockService.hold(true)?.catch?.(() => {});
   }, { passive:true });
 
   function setState(s){
@@ -778,6 +804,7 @@ function bootTtsApp() {
     if (s === 'paused') el.pLabel.textContent = 'Dijeda';
     if (s === 'playing') startClock(); else stopClock();
     if (s === 'playing' && wakeLockMessage) el.status.textContent = wakeLockMessage;
+    syncLockOverlay();
   }
   const playerController = createPlayerController({ appState, onStateChange:setState });
   const speechService = createSpeechService({ synth, Utterance:SpeechSynthesisUtterance, matchMedia, acronymPronunciations });
@@ -786,26 +813,368 @@ function bootTtsApp() {
     empty:$('reader-empty'),
     player:el.player,
     panel:el.panel,
-    getLastUserScroll:() => userScrollAt,
+    // Saat pengguna menggulir sendiri di pratinjau penuh, auto-scroll berhenti
+    // sampai tombol "Kembali ke bacaan" ditekan (userScrollAt dibuat segar).
+    getLastUserScroll:() => (followPaused ? Date.now() : userScrollAt),
     onSelect:index => jumpTo(index)
   });
 
-  /* ---------- countdown sisa waktu ---------- */
-  const CPS = 14; // Estimated characters per second at 1x rate.
-  let remaining = 0, clock = null;
-  const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-  function estimateFrom(i){
-    let chars = 0;
-    for (let k = i; k < queue.length; k++) chars += queue[k].text.length;
-    return chars / (CPS * (+el.rate.value || 1));
+  /* ---------- waktu: sisa / total (satu rumus estimasi) ---------- */
+  const CPS = 14; // perkiraan karakter/detik pada 1x; juga dipakai karaoke
+  let remaining = 0, totalSeconds = 0, clock = null, timeActive = false;
+
+  function showTime(){
+    const label = describeTime(remaining, totalSeconds, timeActive);
+    el.pTime.textContent = label.text;
+    el.pTime.setAttribute('aria-label', label.ariaLabel);
+    if (el.kunciWaktu) el.kunciWaktu.textContent = label.text;
   }
-  function showTime(){ el.pTime.textContent = queue.length ? '-' + fmtTime(remaining) : '--:--'; }
+  // Total = estimasi seluruh teks, sisa = estimasi mulai chunk aktif.
+  // Keduanya memakai estimateSeconds() yang sama (tidak ada dua rumus).
+  // Sebelum diputar, antrean belum ada; teks mentah dipakai sebagai satu chunk
+  // agar total sudah terlihat tanpa membuat rumus kedua.
+  function timeQueue(){
+    if (queue.length) return { chunks:queue, start:idx };
+    const text = el.teks.value.replace(/\r/g, '');
+    return text.trim() ? { chunks:[{ text }], start:0 } : { chunks:[], start:0 };
+  }
+  function recalcTime(){
+    const { chunks, start } = timeQueue();
+    timeActive = chunks.length > 0;
+    if (!timeActive){
+      totalSeconds = 0;
+      remaining = 0;
+    } else {
+      const rate = +el.rate.value || 1;
+      totalSeconds = estimateSeconds(chunks, 0, rate, CPS);
+      remaining = estimateSeconds(chunks, start, rate, CPS);
+    }
+    showTime();
+  }
+
   function startClock(){
     stopClock();
-    clock = setInterval(() => { remaining = Math.max(0, remaining - 1); showTime(); }, 1000);
+    clock = setInterval(() => {
+      remaining = clampRemaining(remaining - 1, totalSeconds);
+      showTime();
+      syncLockOverlay();
+    }, 1000);
   }
   function stopClock(){ clearInterval(clock); clock = null; }
-  el.rate.addEventListener('input', () => { if (state !== 'idle'){ remaining = estimateFrom(idx); showTime(); } });
+  el.rate.addEventListener('input', () => recalcTime());
+
+  /* ---------- Fitur A: footer pemutar melayang ---------- */
+  const docEl = document.documentElement;
+  function measureFooter(){
+    if (!el.dock) return;
+    const height = el.dock.getBoundingClientRect().height;
+    docEl.style.setProperty('--footer-h', Math.max(0, Math.round(height)) + 'px');
+  }
+  if (el.dock){
+    measureFooter();
+    if (typeof ResizeObserver === 'function'){
+      try { new ResizeObserver(measureFooter).observe(el.dock); } catch {}
+    }
+    window.addEventListener('resize', measureFooter);
+    window.addEventListener('orientationchange', () => setTimeout(measureFooter, 120));
+  }
+
+  function focusSafely(node){
+    if (!node) return;
+    try { node.focus({ preventScroll:true }); } catch { try { node.focus(); } catch {} }
+  }
+
+  function syncFooterState(){
+    const filled = el.teks.value.trim().length > 0;
+    if (el.kunci) el.kunci.disabled = !filled;
+    if (el.perbesarFooter) el.perbesarFooter.disabled = !filled;
+    if (el.perbesar) el.perbesar.disabled = !filled;
+    if (el.dock) el.dock.dataset.empty = filled ? 'false' : 'true';
+    syncLockNote();
+    measureFooter();
+  }
+
+  // Keyboard layar: sembunyikan footer saat mengetik agar area ketik tidak tertutup.
+  const isTextField = node => Boolean(node && node.matches &&
+    node.matches('textarea, input[type="search"], input[type="text"], input:not([type]), [contenteditable="true"]'));
+  // Hanya perangkat dengan keyboard virtual (pointer kasar) yang menyembunyikan
+  // footer saat mengetik; desktop cukup mengandalkan pemantauan visualViewport.
+  const canHaveSoftKeyboard = () => Boolean(window.visualViewport) && matchMedia('(pointer: coarse)').matches;
+  function setDockHidden(hidden){
+    if (!el.dock) return;
+    if (hidden) el.dock.dataset.hidden = 'true';
+    else el.dock.removeAttribute('data-hidden');
+  }
+  document.addEventListener('focusin', event => {
+    if (canHaveSoftKeyboard() && isTextField(event.target)) setDockHidden(true);
+  });
+  document.addEventListener('focusout', event => {
+    if (!isTextField(event.target)) return;
+    setTimeout(() => {
+      if (!isTextField(document.activeElement)) setDockHidden(false);
+    }, 140);
+  });
+  if (window.visualViewport){
+    const viewport = window.visualViewport;
+    const syncViewport = () => {
+      const focused = isTextField(document.activeElement);
+      setDockHidden(focused && viewport.height < window.innerHeight * 0.82);
+      measureFooter();
+    };
+    viewport.addEventListener('resize', syncViewport);
+    viewport.addEventListener('scroll', syncViewport);
+  }
+
+  /* ---------- Fitur B: pratinjau penuh ---------- */
+  let fullPreviewOpen = false, followPaused = false, fullHistoryPushed = false, lastPreviewOpener = null;
+
+  function previewTitle(){
+    const text = (source || el.teks.value || '').replace(/\s+/g, ' ').trim();
+    if (!text) return 'Belum ada teks';
+    return text.length > 90 ? text.slice(0, 90).trimEnd() + '…' : text;
+  }
+
+  function setFullPreview(open, options = {}){
+    const pane = el.previewPane;
+    if (!pane || open === fullPreviewOpen) return;
+    fullPreviewOpen = open;
+    pane.classList.toggle('is-full', open);
+    docEl.classList.toggle('is-full-preview', open);
+    [el.perbesar, el.perbesarFooter].forEach(button => {
+      if (button) button.setAttribute('aria-expanded', String(open));
+    });
+    followPaused = false;
+    if (el.followBtn) el.followBtn.hidden = true;
+    if (open){
+      // Dialog non-modal: footer tetap di atasnya dan tetap berfungsi.
+      pane.setAttribute('role', 'dialog');
+      pane.setAttribute('aria-modal', 'false');
+      pane.setAttribute('aria-label', 'Pratinjau bacaan penuh');
+      if (el.readerFullTitle) el.readerFullTitle.textContent = previewTitle();
+      measureFooter();
+      focusSafely(el.tutupPratinjau);
+    } else {
+      pane.removeAttribute('role');
+      pane.removeAttribute('aria-modal');
+      pane.removeAttribute('aria-label');
+      const opener = lastPreviewOpener && document.contains(lastPreviewOpener) ? lastPreviewOpener : el.perbesar;
+      focusSafely(opener);
+      measureFooter();
+    }
+    store.set('tts:pratinjau_penuh', open);
+    if (options.updateHistory === false) return;
+    // Satu entri riwayat saja: gestur Back menutup mode penuh, bukan
+    // meninggalkan halaman. X/Esc memanggil history.back() sekali.
+    if (open && !fullHistoryPushed){
+      try { history.pushState({ ttsFullPreview:true }, ''); fullHistoryPushed = true; } catch {}
+    } else if (!open && fullHistoryPushed){
+      fullHistoryPushed = false;
+      try { history.back(); } catch {}
+    }
+  }
+
+  window.addEventListener('popstate', () => {
+    if (!fullPreviewOpen) return;
+    fullHistoryPushed = false;
+    setFullPreview(false, { updateHistory:false });
+  });
+
+  [el.perbesar, el.perbesarFooter].forEach(button => {
+    if (!button) return;
+    button.onclick = () => {
+      lastPreviewOpener = button;
+      setFullPreview(!fullPreviewOpen);
+    };
+  });
+  if (el.tutupPratinjau) el.tutupPratinjau.onclick = () => setFullPreview(false);
+  if (el.teksKecil) el.teksKecil.onclick = () => setVal('textSize', +el.textSize.value - +el.textSize.step);
+  if (el.teksBesar) el.teksBesar.onclick = () => setVal('textSize', +el.textSize.value + +el.textSize.step);
+
+  // Auto-scroll "ikuti bacaan": berhenti saat pengguna menggulir sendiri.
+  if (el.reader){
+    ['wheel', 'touchmove'].forEach(type =>
+      el.reader.addEventListener(type, () => {
+        if (!fullPreviewOpen) return;
+        followPaused = true;
+        if (el.followBtn) el.followBtn.hidden = false;
+      }, { passive:true }));
+  }
+  if (el.followBtn){
+    el.followBtn.onclick = () => {
+      followPaused = false;
+      el.followBtn.hidden = true;
+      userScrollAt = 0;
+      readerController.center(idx);
+      readerController.markWord(idx, currentCharOffset);
+    };
+  }
+
+  /* ---------- Fitur D: kunci layar ---------- */
+  const HOLD_TO_UNLOCK_MS = 1500;
+  let locked = false, holdActive = false, holdStartedAt = 0, holdFrame = null, completedSession = false;
+
+  function syncLockNote(){
+    if (!el.lockNote) return;
+    el.lockNote.hidden = storage.getLockHintDismissed() || locked || !el.teks.value.trim();
+  }
+
+  function lockStatusLabel(){
+    if (completedSession) return 'Selesai';
+    if (state === 'playing') return 'Memutar';
+    if (state === 'paused') return 'Dijeda';
+    if (state === 'preparing') return 'Menyiapkan';
+    return queue.length ? 'Siap diputar' : 'Menunggu teks';
+  }
+
+  function syncLockOverlay(){
+    if (!locked || !el.lockOverlay) return;
+    if (el.lockText) el.lockText.textContent = previewTitle();
+    if (el.lockStatus) el.lockStatus.textContent = lockStatusLabel();
+    if (el.lockBar){
+      // Memakai angka sisa/total yang sama (bukan rumus baru) supaya bar
+      // bergerak halus walau antrean hanya berisi satu chunk.
+      const done = totalSeconds > 0
+        ? 1 - clampRemaining(remaining, totalSeconds) / totalSeconds
+        : (queue.length ? Math.min(idx, queue.length) / queue.length : 0);
+      el.lockBar.style.width = Math.round(Math.min(1, Math.max(0, done)) * 100) + '%';
+    }
+    if (el.kunciWaktu) el.kunciWaktu.textContent = el.pTime.textContent;
+  }
+
+  function requestFullscreenBestEffort(enter){
+    try {
+      if (enter){
+        const target = docEl;
+        if (!document.fullscreenElement && target && typeof target.requestFullscreen === 'function'){
+          const result = target.requestFullscreen();
+          if (result && typeof result.catch === 'function') result.catch(() => {});
+        }
+      } else if (document.fullscreenElement && typeof document.exitFullscreen === 'function'){
+        const result = document.exitFullscreen();
+        if (result && typeof result.catch === 'function') result.catch(() => {});
+      }
+    } catch {}
+  }
+
+  function updateHoldProgress(value){
+    if (!el.bukaKunci) return;
+    const clamped = Math.min(1, Math.max(0, Number(value) || 0));
+    el.bukaKunci.style.setProperty('--hold', String(clamped));
+  }
+  function endHold(){
+    holdActive = false;
+    holdStartedAt = 0;
+    if (holdFrame) cancelAnimationFrame(holdFrame);
+    holdFrame = null;
+    updateHoldProgress(0);
+  }
+  function beginHold(){
+    if (!locked || holdActive) return;
+    holdActive = true;
+    holdStartedAt = Date.now();
+    updateHoldProgress(0);
+    const step = () => {
+      if (!holdActive || !locked) return;
+      const ratio = (Date.now() - holdStartedAt) / HOLD_TO_UNLOCK_MS;
+      if (ratio >= 1){ endHold(); setLocked(false); return; }
+      updateHoldProgress(ratio);
+      holdFrame = requestAnimationFrame(step);
+    };
+    holdFrame = requestAnimationFrame(step);
+  }
+
+  function setLocked(on, options = {}){
+    const persist = options.persist !== false;
+    // Saat memulihkan kunci setelah reload tidak ada gestur pengguna, jadi
+    // fullscreen tidak diminta (menghindari peringatan browser).
+    const gesture = options.gesture !== false;
+    if (on && !el.teks.value.trim()) return false;
+    if (on === locked) return true;
+    locked = on;
+    docEl.classList.toggle('tts-locked', on);
+    if (el.lockOverlay) el.lockOverlay.hidden = !on;
+    if (el.kunci) el.kunci.setAttribute('aria-pressed', String(on));
+    endHold();
+    if (on){
+      syncLockOverlay();
+      if (persist) store.set('tts:kunci_layar', true);
+      // Pemutaran tidak diubah sama sekali; wake lock dipertahankan.
+      if (state === 'playing') wakeLockService.hold(true)?.catch?.(() => {});
+      if (gesture) requestFullscreenBestEffort(true);
+      focusSafely(el.bukaKunci);
+    } else {
+      // Membuka kunci menghapus penanda agar tidak pernah pulih terkunci.
+      if (persist) store.set('tts:kunci_layar', false);
+      if (gesture) requestFullscreenBestEffort(false);
+      focusSafely(el.kunci);
+    }
+    syncLockNote();
+    return true;
+  }
+
+  if (el.bukaKunci){
+    el.bukaKunci.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      event.preventDefault();
+      beginHold();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(type =>
+      el.bukaKunci.addEventListener(type, endHold));
+    el.bukaKunci.addEventListener('contextmenu', event => event.preventDefault());
+    // Desktop: menahan Spasi/Enter 1,5 detik, bukan satu ketukan.
+    el.bukaKunci.addEventListener('keydown', event => {
+      if (event.key !== ' ' && event.key !== 'Enter' && event.key !== 'Spacebar') return;
+      event.preventDefault();
+      if (event.repeat) return;
+      beginHold();
+    });
+    el.bukaKunci.addEventListener('keyup', event => {
+      if (event.key !== ' ' && event.key !== 'Enter' && event.key !== 'Spacebar') return;
+      event.preventDefault();
+      endHold();
+    });
+    el.bukaKunci.addEventListener('blur', endHold);
+  }
+  if (el.lockOverlay){
+    el.lockOverlay.addEventListener('keydown', event => {
+      if (event.key === 'Tab'){ event.preventDefault(); focusSafely(el.bukaKunci); }
+    });
+  }
+  if (el.kunci) el.kunci.onclick = () => setLocked(!locked);
+  if (el.closeLockNote){
+    el.closeLockNote.onclick = () => {
+      storage.setLockHintDismissed(true);
+      syncLockNote();
+    };
+  }
+
+  // Saat terkunci, telan semua sentuhan di luar tombol buka kunci.
+  const swallowWhileLocked = event => {
+    if (!locked) return;
+    if (el.bukaKunci && el.bukaKunci.contains(event.target)) return;
+    if (event.cancelable) event.preventDefault();
+  };
+  ['touchstart', 'touchmove'].forEach(type =>
+    document.addEventListener(type, swallowWhileLocked, { passive:false }));
+  document.addEventListener('wheel', swallowWhileLocked, { passive:false });
+
+  // Antrean chunk lama harus dibuang bila teks diubah saat tidak memutar,
+  // supaya total/sisa waktu tidak dihitung dari teks sebelumnya.
+  function dropStaleQueue(){
+    if (state !== 'idle' || !queue.length) return;
+    if (el.teks.value.replace(/\r/g, '') === source) return;
+    queue = [];
+    idx = 0;
+    el.pCount.textContent = '';
+    el.pBar.style.width = '0%';
+  }
+
+  el.teks.addEventListener('input', () => {
+    dropStaleQueue();
+    if (state === 'idle') recalcTime();
+    syncFooterState();
+    if (fullPreviewOpen && el.readerFullTitle) el.readerFullTitle.textContent = previewTitle();
+  });
 
   /* ---------- skip mundur / maju (per kalimat) ---------- */
   function skip(dir){
@@ -820,6 +1189,7 @@ function bootTtsApp() {
     const n = queue.length || 1;
     el.pBar.style.width = (done / n * 100) + '%';
     el.pCount.textContent = queue.length ? Math.min(idx + 1, queue.length) + ' / ' + queue.length : '';
+    syncLockOverlay();
   }
 
   function speechSnapshot(voice = playbackVoice, lang = playbackLang){
@@ -858,7 +1228,7 @@ function bootTtsApp() {
     readerController.center(idx);
     el.pLabel.textContent = 'Membacakan…';
     setProgress(idx);
-    remaining = estimateFrom(idx); showTime();
+    recalcTime();
     el.status.textContent = '';
     if (myToken !== token) return;
     let karaokeChar = 0;
@@ -942,12 +1312,15 @@ function bootTtsApp() {
     else { readerController.clear(); el.pBar.style.width = '0%'; }
     idx = 0;
     el.pCount.textContent = '';
-    remaining = 0; el.pTime.textContent = completed ? '00:00' : '--:--';
+    completedSession = Boolean(completed);
+    if (completed){ remaining = 0; showTime(); } else { recalcTime(); }
     el.pLabel.textContent = completed ? 'Selesai' : 'Siap diputar';
     el.status.textContent = msg;
     playerController.stop(msg);
     wakeLockService.dispose();
     if (completed) storage.clearReadingSession();
+    syncLockOverlay();
+    syncFooterState();
   }
 
   function cancelActiveSession(message = ''){
@@ -960,13 +1333,15 @@ function bootTtsApp() {
     setTranslationProgress('hidden');
     queue = [];
     idx = 0;
-    remaining = 0;
+    completedSession = false;
+    recalcTime();
     el.pCount.textContent = '';
-    el.pTime.textContent = '--:--';
     el.pBar.style.width = '0%';
     el.pLabel.textContent = 'Siap diputar';
     playerController.stop(message);
     if (message) el.status.textContent = message;
+    syncLockOverlay();
+    syncFooterState();
     return true;
   }
 
@@ -984,6 +1359,7 @@ function bootTtsApp() {
     // callback utterance/timer lama agar tidak dapat memajukan antrean baru.
     const startToken = ++token;
     const playerSession = playerController.prepare();
+    completedSession = false;
     source = original;
     playbackVoice = voices.find(x => x.name === el.suara.value) || null;
     playbackLang = el.bahasa.value || playbackVoice?.lang || 'en-US';
@@ -1039,7 +1415,7 @@ function bootTtsApp() {
     token++; cancelSpeech();
     playerController.pause({ index:idx, queueLength:queue.length });
     setProgress(idx);
-    remaining = estimateFrom(idx); showTime();
+    recalcTime();
     wakeLockService.dispose();
   }
   function resume(){
@@ -1068,8 +1444,12 @@ function bootTtsApp() {
   };
 
   document.addEventListener('keydown', e => {
+    // Saat terkunci, abaikan seluruh pintasan aplikasi. Hanya tombol buka
+    // kunci (ditahan 1,5 detik) yang menangani Spasi/Enter.
+    if (locked) return;
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); el.putar.click(); }
     else if (e.key === 'Escape' && !el.panel.hidden) togglePanel(false);
+    else if (e.key === 'Escape' && fullPreviewOpen){ e.preventDefault(); setFullPreview(false); }
     else if (e.key === 'Escape' && state !== 'idle') finish('Dihentikan.');
     else if (e.altKey && e.key === 'ArrowLeft'){ e.preventDefault(); skip(-1); }
     else if (e.altKey && e.key === 'ArrowRight'){ e.preventDefault(); skip(1); }
@@ -1097,10 +1477,19 @@ function bootTtsApp() {
   el.berkas.onchange = async () => {
     const f = el.berkas.files[0]; if (!f) return;
     el.teks.value = await f.text(); updateCount();
+    dropStaleQueue();
+    syncFooterState();
     el.status.textContent = 'File "' + f.name + '" dimuat.';
     el.berkas.value = '';
   };
-  el.bersih.onclick = () => { el.teks.value = ''; updateCount(); el.teks.focus(); };
+  el.bersih.onclick = () => {
+    el.teks.value = '';
+    updateCount();
+    dropStaleQueue();
+    recalcTime();
+    syncFooterState();
+    el.teks.focus();
+  };
 
   /* ---------- riwayat ---------- */
   function formatHistoryDate(createdAt){
@@ -1179,7 +1568,22 @@ function bootTtsApp() {
   }
 
   updateMediaSession();
-  restoreStoredSession();
+  // Penanda riwayat dari sesi sebelumnya tidak boleh tertinggal setelah reload:
+  // kalau tertinggal, menutup pratinjau bisa memundurkan halaman, bukan overlay.
+  if (history.state && history.state.ttsFullPreview) {
+    try { history.replaceState(null, ''); } catch {}
+  }
+  const restoredSession = restoreStoredSession();
+  if (restoredSession){
+    // Preferensi pratinjau penuh hanya dipulihkan bila ada sesi bacaan.
+    if (store.get('tts:pratinjau_penuh', false) === true) setFullPreview(true);
+    // Tanpa sesi bacaan jangan pernah mengunci (hindari terjebak terkunci).
+    if (store.get('tts:kunci_layar', false) === true) setLocked(true, { persist:false, gesture:false });
+  } else if (store.get('tts:kunci_layar', false) === true) {
+    // Penanda kunci lama tanpa sesi tidak berguna; bersihkan agar konsisten.
+    store.set('tts:kunci_layar', false);
+  }
+  syncFooterState();
 }
 
 bootTtsApp();
