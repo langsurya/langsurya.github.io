@@ -1517,7 +1517,7 @@ function bootTtsApp() {
       const firstLine = item.text.split(/\r?\n/).find(line => line.trim()) || item.text;
       const title = document.createElement('span');
       title.className = 'history-item__title';
-      title.textContent = (item.pinned ? '📌 ' : '') + firstLine.trim();
+      title.textContent = firstLine.trim();
       const date = document.createElement('time');
       date.className = 'history-item__datetime';
       date.textContent = 'Pertama dibaca: ' + formatHistoryDate(item.createdAt);
@@ -1546,19 +1546,26 @@ function bootTtsApp() {
         el.teks.focus();
       };
       const pin = document.createElement('button');
-      pin.className = 'small history-pin';
+      pin.className = 'history-action history-pin';
       pin.type = 'button';
-      pin.textContent = item.pinned ? 'Lepas' : 'Semat';
+      pin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m16 3 5 5-4 1-3 3-2 6-2-2-4 4-2-2 4-4-2-2 6-2 3-3z"/></svg>';
       pin.title = item.pinned ? 'Lepas sematan' : 'Sematkan riwayat';
       pin.setAttribute('aria-label', pin.title);
       pin.setAttribute('aria-pressed', String(Boolean(item.pinned)));
       pin.disabled = !item.pinned && pinnedCount >= 3;
-      if (pin.disabled) pin.title = 'Maksimal 3 riwayat dapat disematkan';
+      if (pin.disabled) {
+        pin.title = 'Maksimal 3 riwayat dapat disematkan';
+        pin.setAttribute('aria-label', pin.title);
+      }
       pin.onclick = () => historyController.togglePin(i);
       const d = document.createElement('button');
-      d.className = 'small'; d.type = 'button'; d.textContent = 'Hapus';
+      d.className = 'history-action history-delete'; d.type = 'button';
+      d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg>';
+      d.title = 'Hapus dari riwayat';
       d.setAttribute('aria-label', 'Hapus dari riwayat');
-      d.onclick = () => historyController.remove(i);
+      d.onclick = () => {
+        if (window.confirm('Hapus bacaan ini dari riwayat?')) historyController.remove(i);
+      };
       li.append(b, pin, d); el.riwayat.appendChild(li);
     });
   }

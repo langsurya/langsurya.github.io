@@ -214,8 +214,15 @@ button.danger{color:var(--danger)}
 }
 .history-item__dates{display:block}
 .history li.is-pinned{background:color-mix(in srgb,var(--accent) 6%,transparent)}
-.history-pin{flex:none;color:var(--accent)}
-.history-pin[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 13%,var(--panel));border-color:var(--accent)}
+.history .history-action{
+  display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;
+  border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);
+}
+.history .history-action svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.history .history-action:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 9%,var(--panel));color:var(--accent)}
+.history .history-pin[aria-pressed="true"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
+.history .history-delete:hover:not(:disabled){color:var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--panel));border-color:transparent}
+@media (max-width:600px){.history .history-action{width:44px;height:44px}}
 .history .empty{color:var(--muted);font-size:.9rem}
 .small{padding:6px 10px;font-size:.85rem}
 
