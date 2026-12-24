@@ -6,6 +6,7 @@ export const APP_VERSION = releaseMatch
   : `web-${releaseId}`;
 
 export const STORAGE_KEYS = Object.freeze({
+  uiLanguage: 'tts:ui_language',
   theme: 'tts:tema',
   appVersion: 'tts:app_version',
   language: 'tts:bahasa',

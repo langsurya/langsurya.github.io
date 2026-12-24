@@ -81,6 +81,13 @@ export function createStorageService(storage = window.localStorage) {
   };
 
   return Object.freeze({
+    getUiLanguage() {
+      const value = getString(STORAGE_KEYS.uiLanguage);
+      return value === 'id' || value === 'en' ? value : null;
+    },
+    setUiLanguage(language) {
+      return (language === 'id' || language === 'en') && writeJson(storage, STORAGE_KEYS.uiLanguage, language);
+    },
     getTheme() {
       const theme = getString(STORAGE_KEYS.theme);
       return theme === 'light' || theme === 'dark' ? theme : null;

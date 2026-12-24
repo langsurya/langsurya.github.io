@@ -1,4 +1,13 @@
-export function createWakeLockService({ navigatorRef = navigator, documentRef = document, windowRef = window, secureContext = window.isSecureContext, onStatus = () => {} } = {}) {
+const DEFAULT_MESSAGES = Object.freeze({
+  insecure: () => 'Layar tidak dapat ditahan: halaman harus dibuka melalui HTTPS.',
+  unsupported: () => 'Browser ini tidak menyediakan Screen Wake Lock.',
+  held: () => 'Layar ditahan tetap menyala selama pembacaan.',
+  released: () => 'Penahan layar dilepas oleh browser atau sistem.',
+  denied: name => 'Screen Wake Lock ditolak oleh browser atau sistem' + (name ? ' (' + name + ')' : '') + '.'
+});
+
+export function createWakeLockService({ navigatorRef = navigator, documentRef = document, windowRef = window, secureContext = window.isSecureContext, onStatus = () => {}, messages = {} } = {}) {
+  const msg = { ...DEFAULT_MESSAGES, ...messages };
   let lock = null;
   let wanted = false;
   let request = null;
@@ -41,8 +50,8 @@ export function createWakeLockService({ navigatorRef = navigator, documentRef = 
       onStatus('', false);
       return true;
     }
-    if (!secureContext) return onStatus('Layar tidak dapat ditahan: halaman harus dibuka melalui HTTPS.', true), false;
-    if (!navigatorRef.wakeLock) return onStatus('Browser ini tidak menyediakan Screen Wake Lock.', true), false;
+    if (!secureContext) return onStatus(msg.insecure(), true), false;
+    if (!navigatorRef.wakeLock) return onStatus(msg.unsupported(), true), false;
     if (lock || documentRef.visibilityState !== 'visible') return Boolean(lock);
     if (request) return request;
     const generation = requestGeneration;
@@ -53,18 +62,18 @@ export function createWakeLockService({ navigatorRef = navigator, documentRef = 
           return false;
         }
         lock = acquiredLock;
-        onStatus('Layar ditahan tetap menyala selama pembacaan.', false);
+        onStatus(msg.held(), false);
         acquiredLock.addEventListener('release', () => {
           if (lock === acquiredLock) lock = null;
           if (wanted && documentRef.visibilityState === 'visible') {
-            onStatus('Penahan layar dilepas oleh browser atau sistem.', true);
+            onStatus(msg.released(), true);
           }
         }, { once:true });
         return true;
       });
       return await request;
     } catch (error) {
-      onStatus('Screen Wake Lock ditolak oleh browser atau sistem' + (error?.name ? ' (' + error.name + ')' : '') + '.', true);
+      onStatus(msg.denied(error?.name || ''), true);
       return false;
     } finally {
       request = null;

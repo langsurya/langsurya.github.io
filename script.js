@@ -20,7 +20,8 @@ const [
   { createPlayerController },
   { createSettingsController },
   { createHistoryController },
-  { estimateSeconds, describeTime, clampRemaining }
+  { estimateSeconds, describeTime, clampRemaining },
+  { translate, DEFAULT_UI_LANGUAGE }
 ] = await Promise.all([
   import(withVersion('./tts/js/config/constants.js')),
   import(withVersion('./tts/js/core/app-state.js')),
@@ -45,7 +46,8 @@ const [
   import(withVersion('./tts/js/controllers/player-controller.js')),
   import(withVersion('./tts/js/controllers/settings-controller.js')),
   import(withVersion('./tts/js/controllers/history-controller.js')),
-  import(withVersion('./tts/js/core/time-estimator.js'))
+  import(withVersion('./tts/js/core/time-estimator.js')),
+  import(withVersion('./tts/js/config/i18n.js'))
 ]);
 
 function bootTtsApp() {
@@ -106,8 +108,15 @@ function bootTtsApp() {
     teksKecil:$('teks-kecil'), teksBesar:$('teks-besar'),
     kunci:$('kunci'), lockOverlay:$('kunci-overlay'), lockText:$('kunci-teks'),
     lockStatus:$('kunci-status'), lockBar:$('kunci-bar'), kunciWaktu:$('kunci-waktu'),
-    bukaKunci:$('buka-kunci'), lockNote:$('catatan-kunci'), closeLockNote:$('tutup-catatan-kunci')
+    bukaKunci:$('buka-kunci'), lockNote:$('catatan-kunci'), closeLockNote:$('tutup-catatan-kunci'),
+    uiLang:$('ui-lang'), uiLangLabel:$('ui-lang-label'), metaDescription:$('meta-description')
   };
+
+  /* ---------- bahasa tampilan (ID/EN) ---------- */
+  const storage = createStorageService();
+  let uiLang = storage.getUiLanguage()
+    || (/^en/i.test(navigator.language || '') ? 'en' : DEFAULT_UI_LANGUAGE);
+  const t = (key, vars) => translate(uiLang, key, vars);
 
   /* ---------- dropdown modern ---------- */
   function createModernSelect(select, { searchable = false, voice = false } = {}){
@@ -129,7 +138,7 @@ function bootTtsApp() {
       searchWrap.innerHTML = '<span aria-hidden="true">⌕</span>';
       search = document.createElement('input');
       search.type = 'search';
-      search.placeholder = voice ? 'Cari suara…' : 'Cari bahasa…';
+      search.placeholder = voice ? t('select.searchVoice') : t('select.searchLanguage');
       search.setAttribute('aria-label', search.placeholder);
       searchWrap.appendChild(search);
       panel.appendChild(searchWrap);
@@ -160,7 +169,7 @@ function bootTtsApp() {
         const cleanLabel = option.textContent.replace(/\s*\(online\)\s*/i, '');
         item.innerHTML = '<span class="option-main"><strong></strong><small></small></span><span class="option-check" aria-hidden="true">✓</span>';
         item.querySelector('strong').textContent = cleanLabel;
-        item.querySelector('small').textContent = voice ? (online ? 'Online · kualitas tinggi' : 'Tersedia di perangkat') : option.value;
+        item.querySelector('small').textContent = voice ? (online ? t('select.onlineHigh') : t('select.onDevice')) : option.value;
         if (online) item.querySelector('small').classList.add('online');
         item.onclick = () => {
           select.value = option.value;
@@ -171,16 +180,16 @@ function bootTtsApp() {
         };
         list.appendChild(item);
       });
-      if (!list.children.length) list.innerHTML = '<div class="modern-select-empty">Tidak ada hasil</div>';
+      if (!list.children.length) list.innerHTML = '<div class="modern-select-empty">' + t('select.empty') + '</div>';
     };
     const refresh = () => {
       const selected = select.selectedOptions[0];
       const valueNode = trigger.querySelector('.modern-select-value');
       const online = selected && /\(online\)/i.test(selected.textContent);
-      const label = selected ? selected.textContent.replace(/\s*\(online\)\s*/i, '') : 'Memuat…';
+      const label = selected ? selected.textContent.replace(/\s*\(online\)\s*/i, '') : t('select.loading');
       valueNode.innerHTML = '<strong></strong><small></small>';
       valueNode.querySelector('strong').textContent = label;
-      valueNode.querySelector('small').textContent = voice ? (online ? 'Online · direkomendasikan' : 'Suara perangkat') : 'Bahasa teks';
+      valueNode.querySelector('small').textContent = voice ? (online ? t('select.onlineRecommended') : t('select.deviceVoice')) : t('select.languageSubtitle');
       trigger.disabled = select.disabled;
       render(search?.value || '');
     };
@@ -214,7 +223,7 @@ function bootTtsApp() {
     const value = Math.max(0, Math.min(100, Math.round(percent)));
     el.translateProgress.hidden = state === 'hidden';
     el.translateProgress.dataset.state = state;
-    el.translateProgressText.textContent = state === 'done' ? 'Terjemahan siap' : state === 'error' ? 'Terjemahan gagal' : 'Menerjemahkan';
+    el.translateProgressText.textContent = state === 'done' ? t('translate.done') : state === 'error' ? t('translate.error') : t('translate.loading');
     el.translateProgressValue.textContent = state === 'error' ? '!' : value + '%';
     el.translateProgressBar.style.width = value + '%';
   }
@@ -244,14 +253,22 @@ function bootTtsApp() {
 
   if (!('speechSynthesis' in window)) {
     el.notice.hidden = false;
-    el.notice.textContent = 'Browser ini tidak mendukung Web Speech API. Gunakan Chrome, Edge, atau Safari.';
+    el.notice.dataset.key = 'notice.noSpeechApi';
+    el.notice.textContent = t('notice.noSpeechApi');
     el.putar.disabled = true; el.uji.disabled = true;
+    // Terjemahkan teks statis agar pesan error juga mengikuti bahasa pilihan.
+    document.documentElement.lang = uiLang;
+    document.title = t('meta.title');
+    document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(node => { node.setAttribute('aria-label', t(node.dataset.i18nAria)); });
+    document.querySelectorAll('[data-i18n-title]').forEach(node => { node.title = t(node.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(node => { node.setAttribute('placeholder', t(node.dataset.i18nPlaceholder)); });
+    document.querySelectorAll('[data-i18n-data-tip]').forEach(node => { node.setAttribute('data-tip', t(node.dataset.i18nDataTip)); });
     return;
   }
   const synth = window.speechSynthesis;
 
   /* ---------- penyimpanan dan state aplikasi ---------- */
-  const storage = createStorageService();
   const appState = createAppState({
     settings: {
       rate: storage.getSetting('rate'),
@@ -263,6 +280,7 @@ function bootTtsApp() {
   const store = {
     get(key, fallback) {
       const readers = {
+        'tts:ui_language': () => storage.getUiLanguage(),
         'tts:tema': () => storage.getTheme(),
         'tts:app_version': () => storage.getAppVersion(),
         'tts:bahasa': () => storage.getLanguage(),
@@ -283,6 +301,7 @@ function bootTtsApp() {
     },
     set(key, value) {
       const writers = {
+        'tts:ui_language': () => storage.setUiLanguage(value),
         'tts:tema': () => storage.setTheme(value),
         'tts:app_version': () => storage.setAppVersion(value),
         'tts:bahasa': () => storage.setLanguage(value),
@@ -311,7 +330,7 @@ function bootTtsApp() {
   }
   function syncThemeButton(){
     const theme = currentTheme();
-    const label = theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap';
+    const label = theme === 'dark' ? t('theme.toLight') : t('theme.toDark');
     el.tema.setAttribute('aria-label', label);
     el.tema.title = label;
   }
@@ -329,11 +348,11 @@ function bootTtsApp() {
     const versionNode = $('app-version');
     if (!versionNode) return;
     const previous = store.get('tts:app_version', null);
-    versionNode.textContent = 'Versi web: ' + APP_VERSION;
+    versionNode.textContent = t('version.text', { version: APP_VERSION });
     if (previous && previous !== APP_VERSION) {
-      versionNode.title = 'Versi lama terdeteksi di perangkat: ' + previous + '. Halaman baru mungkin belum ter-refresh sepenuhnya.';
+      versionNode.title = t('version.oldTitle', { previous });
     } else {
-      versionNode.title = 'Versi web saat ini sudah sesuai dengan file yang dimuat.';
+      versionNode.title = t('version.currentTitle');
     }
     store.set('tts:app_version', APP_VERSION);
   }
@@ -361,14 +380,15 @@ function bootTtsApp() {
     el.suara.innerHTML = '';
     if (!voices.length) {
       const option = document.createElement('option');
-      option.textContent = 'Memuat daftar suara…';
+      option.textContent = t('notice.loadingVoicesOption');
       option.disabled = true;
       option.selected = true;
       el.bahasa.appendChild(option);
       el.suara.appendChild(option.cloneNode(true));
       el.bahasa.disabled = el.suara.disabled = true;
       el.notice.hidden = false;
-      el.notice.textContent = 'Browser belum menyediakan daftar suara. Coba tunggu sebentar atau muat ulang halaman.';
+      el.notice.dataset.key = 'notice.noVoices';
+      el.notice.textContent = t('notice.noVoices');
       return;
     }
     el.bahasa.disabled = el.suara.disabled = false;
@@ -397,8 +417,10 @@ function bootTtsApp() {
 
     const adaID = langList.some(l => normalizeLocale(l).startsWith('id'));
     el.notice.hidden = adaID;
-    if (!adaID) el.notice.textContent =
-      'Suara bahasa Indonesia belum terpasang di sistem Anda. Di Windows: Settings → Time & language → Speech → Add voices. Di Chrome, suara Google online juga bisa muncul jika terhubung internet.';
+    if (!adaID) {
+      el.notice.dataset.key = 'notice.noIndonesian';
+      el.notice.textContent = t('notice.noIndonesian');
+    }
     updateAppVersionBadge();
   }
 
@@ -519,7 +541,7 @@ function bootTtsApp() {
   const voiceService = createVoiceService({ synth, storage, onVoicesChanged:loadVoices });
   voiceService.start();
   el.bahasa.onchange = () => {
-    cancelActiveSession('Bahasa diubah.');
+    cancelActiveSession(t('msg.languageChanged'));
     fillVoices();
     voiceService.selectLanguage(el.bahasa.value, 'manual');
     voiceService.selectVoice(el.suara.value);
@@ -538,7 +560,7 @@ function bootTtsApp() {
   /* ---------- kontrol pengaturan suara dan tampilan ---------- */
   const ctl = {
     rate:     { def:1, fmt:v => (+v.toFixed(2)) + '×' },
-    pitch:    { def:1, fmt:v => v < 0.95 ? 'Rendah ' + v.toFixed(1) : v > 1.05 ? 'Tinggi ' + v.toFixed(1) : 'Normal' },
+    pitch:    { def:1, fmt:v => v < 0.95 ? t('pitch.low', { v:v.toFixed(1) }) : v > 1.05 ? t('pitch.high', { v:v.toFixed(1) }) : t('pitch.normal') },
     volume:   { def:1, fmt:v => Math.round(v * 100) + '%' },
     textSize: { def:1, fmt:v => Math.round(v * 100) + '%' }
   };
@@ -571,7 +593,7 @@ function bootTtsApp() {
       ctl.rate.fmt(+el.rate.value) + ' · ' + ctl.volume.fmt(+el.volume.value);
     // Di footer sempit teks nilai disembunyikan; aria-label tetap informatif.
     if (el.atur) el.atur.setAttribute('aria-label',
-      'Pengaturan suara: kecepatan ' + ctl.rate.fmt(+el.rate.value) + ', volume ' + ctl.volume.fmt(+el.volume.value));
+      t('settings.aria', { rate: ctl.rate.fmt(+el.rate.value), volume: ctl.volume.fmt(+el.volume.value) }));
   }
 
   function setVal(k, v){
@@ -617,11 +639,82 @@ function bootTtsApp() {
   document.querySelectorAll('.reset[data-target]').forEach(b =>
     b.addEventListener('click', () => setVal(b.dataset.target, ctl[b.dataset.target].def)));
 
+  /* ---------- bahasa tampilan ---------- */
+  function renderCountText(){
+    const text = el.teks.value;
+    const w = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const locale = uiLang === 'en' ? 'en-US' : 'id-ID';
+    el.hitung.textContent = t('source.count', {
+      chars: text.length.toLocaleString(locale),
+      words: w.toLocaleString(locale)
+    });
+  }
+
+  function applyUiLanguage(){
+    document.documentElement.lang = uiLang;
+    document.title = t('meta.title');
+    if (el.metaDescription) el.metaDescription.setAttribute('content', t('meta.description'));
+    document.querySelectorAll('[data-i18n]').forEach(node => {
+      node.textContent = t(node.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(node => {
+      node.setAttribute('aria-label', t(node.dataset.i18nAria));
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(node => {
+      node.title = t(node.dataset.i18nTitle);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(node => {
+      node.setAttribute('placeholder', t(node.dataset.i18nPlaceholder));
+    });
+    document.querySelectorAll('[data-i18n-data-tip]').forEach(node => {
+      node.setAttribute('data-tip', t(node.dataset.i18nDataTip));
+    });
+    if (el.uiLang) {
+      const nextLabel = uiLang === 'id' ? 'English' : 'Indonesia';
+      if (el.uiLangLabel) el.uiLangLabel.textContent = uiLang.toUpperCase();
+      const label = t('uiLang.switchTo', { lang: nextLabel });
+      el.uiLang.setAttribute('aria-label', label);
+      el.uiLang.title = label;
+    }
+    syncThemeButton();
+    Object.keys(ctl).forEach(k => render(k));
+    renderCountText();
+    modernSelects.bahasa.refresh();
+    modernSelects.suara.refresh();
+    updateAppVersionBadge();
+    if (el.notice && !el.notice.hidden && el.notice.dataset.key) {
+      el.notice.textContent = t(el.notice.dataset.key);
+    }
+    if (el.translateProgress && !el.translateProgress.hidden) {
+      const stateName = el.translateProgress.dataset.state;
+      el.translateProgressText.textContent = stateName === 'done'
+        ? t('translate.done')
+        : stateName === 'error' ? t('translate.error') : t('translate.loading');
+    }
+    if (state === 'playing') el.pLabel.textContent = t('status.playing');
+    else if (state === 'paused') el.pLabel.textContent = t('status.paused');
+    else if (state === 'preparing') el.pLabel.textContent = t('status.preparing');
+    else el.pLabel.textContent = completedSession ? t('status.finished') : t('status.ready');
+    const lbl = state === 'playing' ? t('player.pause') : state === 'paused' ? t('player.resume') : state === 'preparing' ? t('player.preparing') : t('player.play');
+    el.putar.setAttribute('aria-label', lbl);
+    el.putar.title = lbl + (state === 'playing' ? '' : ' (Ctrl+Enter)');
+    setResumeLabels(pendingResumeIndex > 0 || currentCharOffset > 0);
+    showTime();
+    historyController?.render();
+    syncLockOverlay();
+  }
+
+  if (el.uiLang) {
+    el.uiLang.onclick = () => {
+      uiLang = uiLang === 'id' ? 'en' : 'id';
+      store.set('tts:ui_language', uiLang);
+      applyUiLanguage();
+    };
+  }
+
   /* ---------- hitung karakter ---------- */
   function updateCount(){
-    const t = el.teks.value;
-    const w = t.trim() ? t.trim().split(/\s+/).length : 0;
-    el.hitung.textContent = t.length.toLocaleString('id-ID') + ' karakter · ' + w.toLocaleString('id-ID') + ' kata';
+    renderCountText();
     // Pilihan manual dipertahankan saat mengetik. Paste menandai teks sebagai
     // dokumen baru sehingga bahasa sumber dideteksi ulang sebelum diterjemahkan.
     if (store.get('tts:bahasa_preference', 'detected') !== 'manual') applyDetectedLanguage();
@@ -630,7 +723,7 @@ function bootTtsApp() {
     store.set('tts:bahasa_preference', 'detected');
   });
   el.teks.addEventListener('input', () => {
-    cancelActiveSession('Teks diubah.');
+    cancelActiveSession(t('msg.textChanged'));
     el.resumeActions.hidden = true;
     // Teks yang diedit bukan lagi riwayat aktif yang sedang dibacakan.
     if (activeHistoryText && el.teks.value.trim() !== activeHistoryText) setActiveHistory(null);
@@ -684,7 +777,7 @@ function bootTtsApp() {
   }
   el.modeBaca.addEventListener('change', () => {
     const wasActive = state !== 'idle';
-    cancelActiveSession('Mode bacaan diubah.');
+    cancelActiveSession(t('msg.modeChanged'));
     updateTranslateMode();
     if (wasActive) start();
   });
@@ -752,7 +845,16 @@ function bootTtsApp() {
     el.player.title = message;
   }
 
-  const wakeLockService = createWakeLockService({ onStatus:setWakeLockMessage });
+  const wakeLockService = createWakeLockService({
+    onStatus:setWakeLockMessage,
+    messages:{
+      insecure:() => t('wake.insecure'),
+      unsupported:() => t('wake.unsupported'),
+      held:() => t('wake.held'),
+      released:() => t('wake.released'),
+      denied:name => t('wake.denied', { code: name ? t('wake.code', { name }) : '' })
+    }
+  });
 
   function readingSessionSnapshot(status = state) {
     const text = el.teks.value.replace(/\r/g, '');
@@ -795,11 +897,13 @@ function bootTtsApp() {
   // progres, tombol Restart menjadi Start dari awal saja.
   function setResumeLabels(canResume) {
     if (el.resumeLast) el.resumeLast.hidden = !canResume;
+    const resumeLabel = el.resumeLast?.querySelector('.resume-btn__text');
+    if (resumeLabel) resumeLabel.textContent = t('resume.resume');
     const restartLabel = el.restartReading?.querySelector('.resume-btn__text');
-    if (restartLabel) restartLabel.textContent = canResume ? 'Restart' : 'Start';
+    if (restartLabel) restartLabel.textContent = canResume ? t('resume.restart') : t('resume.start');
   }
 
-  function showResumeChoice(session, message = 'Posisi bacaan terakhir dipulihkan.') {
+  function showResumeChoice(session, message = t('msg.sessionRestored')) {
     if (!session?.text) return false;
     el.teks.value = session.text;
     setActiveHistory(session.text);
@@ -870,13 +974,13 @@ function bootTtsApp() {
           const restored = storage.getReadingSession();
           if (restored?.status === 'playing') {
             try { jumpTo(Math.min(restored.chunkIndex, queue.length - 1)); }
-            catch { showResumeChoice(restored, 'Pemutaran latar berhenti. Tekan Lanjutkan dari terakhir.'); }
+            catch { showResumeChoice(restored, t('msg.bgStopped')); }
           }
         }
       }
     } catch {
       const restored = storage.getReadingSession();
-      if (restored) showResumeChoice(restored, 'Pemutaran latar berhenti. Tekan Lanjutkan dari terakhir.');
+      if (restored) showResumeChoice(restored, t('msg.bgStopped'));
     }
   });
 
@@ -898,14 +1002,14 @@ function bootTtsApp() {
       wakeLockService.dispose();
     }
     el.player.dataset.state = s;
-    const lbl = s === 'playing' ? 'Jeda' : s === 'paused' ? 'Lanjutkan' : s === 'preparing' ? 'Menyiapkan' : 'Putar';
+    const lbl = s === 'playing' ? t('player.pause') : s === 'paused' ? t('player.resume') : s === 'preparing' ? t('player.preparing') : t('player.play');
     el.putar.setAttribute('aria-label', lbl);
     el.putar.title = lbl + (s === 'playing' ? '' : ' (Ctrl+Enter)');
     el.putar.disabled = s === 'preparing';
     el.berhenti.disabled = s === 'idle';
     el.uji.disabled = s !== 'idle';
     el.mundur.disabled = el.maju.disabled = s === 'idle';
-    if (s === 'paused') el.pLabel.textContent = 'Paused';
+    if (s === 'paused') el.pLabel.textContent = t('status.paused');
     if (s === 'playing') startClock(); else stopClock();
     if (s === 'playing' && wakeLockMessage) el.status.textContent = wakeLockMessage;
     syncLockOverlay();
@@ -920,6 +1024,7 @@ function bootTtsApp() {
     // Saat pengguna menggulir sendiri di pratinjau penuh, auto-scroll berhenti
     // sampai tombol "Kembali ke bacaan" ditekan (userScrollAt dibuat segar).
     getLastUserScroll:() => (followPaused ? Date.now() : userScrollAt),
+    chunkTitle:() => t('reader.chunkTitle'),
     onSelect:index => jumpTo(index)
   });
 
@@ -928,7 +1033,7 @@ function bootTtsApp() {
   let remaining = 0, totalSeconds = 0, clock = null, timeActive = false;
 
   function showTime(){
-    const label = describeTime(remaining, totalSeconds, timeActive);
+    const label = describeTime(remaining, totalSeconds, timeActive, t('time.aria'));
     el.pTime.textContent = label.text;
     el.pTime.setAttribute('aria-label', label.ariaLabel);
     if (el.kunciWaktu) el.kunciWaktu.textContent = label.text;
@@ -1034,7 +1139,7 @@ function bootTtsApp() {
 
   function previewTitle(){
     const text = (source || el.teks.value || '').replace(/\s+/g, ' ').trim();
-    if (!text) return 'Belum ada teks';
+    if (!text) return t('preview.empty');
     return text.length > 90 ? text.slice(0, 90).trimEnd() + '…' : text;
   }
 
@@ -1053,7 +1158,7 @@ function bootTtsApp() {
       // Dialog non-modal: footer tetap di atasnya dan tetap berfungsi.
       pane.setAttribute('role', 'dialog');
       pane.setAttribute('aria-modal', 'false');
-      pane.setAttribute('aria-label', 'Pratinjau bacaan penuh');
+      pane.setAttribute('aria-label', t('preview.fullDialog'));
       if (el.readerFullTitle) el.readerFullTitle.textContent = previewTitle();
       measureFooter();
       focusSafely(el.tutupPratinjau);
@@ -1123,11 +1228,11 @@ function bootTtsApp() {
   }
 
   function lockStatusLabel(){
-    if (completedSession) return 'Finished';
-    if (state === 'playing') return 'Playing';
-    if (state === 'paused') return 'Paused';
-    if (state === 'preparing') return 'Preparing';
-    return queue.length ? 'Ready' : 'Waiting for text';
+    if (completedSession) return t('lock.statusFinished');
+    if (state === 'playing') return t('lock.statusPlaying');
+    if (state === 'paused') return t('lock.statusPaused');
+    if (state === 'preparing') return t('lock.statusPreparing');
+    return queue.length ? t('lock.statusReady') : t('lock.statusWaiting');
   }
 
   function syncLockOverlay(){
@@ -1325,12 +1430,12 @@ function bootTtsApp() {
 
   function next(myToken){
     if (myToken !== token) return;
-    if (idx >= queue.length){ finish('Selesai dibacakan.', true); return; }
+    if (idx >= queue.length){ finish(t('msg.finished'), true); return; }
     currentCharOffset = 0;
     saveReadingSession();
     readerController.mark(idx);
     readerController.center(idx);
-    el.pLabel.textContent = 'Playing…';
+    el.pLabel.textContent = t('status.playing');
     setProgress(idx);
     recalcTime();
     el.status.textContent = '';
@@ -1378,7 +1483,7 @@ function bootTtsApp() {
           playbackVoice = localFallback;
           playbackLang = localFallback.lang;
           stalledRetries = 0;
-          el.status.textContent = 'Suara online terputus. Beralih ke ' + localFallback.name + ' yang tersedia di perangkat…';
+          el.status.textContent = t('msg.onlineLost', { name: localFallback.name });
           jumpTo(idx);
           return;
         }
@@ -1386,14 +1491,14 @@ function bootTtsApp() {
       if (e.error === 'stalled' && stalledRetries < 3) {
         stalledRetries++;
         el.status.textContent = playbackVoice?.localService
-          ? 'Mesin suara perangkat berhenti. Mencoba melanjutkan…'
-          : 'Suara online atau jaringan terputus. Mencoba menyambungkan kembali…';
+          ? t('msg.deviceStalled')
+          : t('msg.onlineStalled');
         jumpTo(idx);
         return;
       }
       finish(e.error === 'stalled'
-        ? 'Suara terhenti setelah 3 kali percobaan. Tekan Putar untuk melanjutkan.'
-        : 'Terjadi kesalahan suara: ' + e.error);
+        ? t('msg.stalledFinal')
+        : t('msg.voiceError', { error: e.error }));
     }, event => {
       if (myToken !== token || state !== 'playing') return;
       const boundaryChar = event.charIndex || 0;
@@ -1418,7 +1523,7 @@ function bootTtsApp() {
     el.pCount.textContent = '';
     completedSession = Boolean(completed);
     if (completed){ remaining = 0; showTime(); } else { recalcTime(); }
-    el.pLabel.textContent = completed ? 'Finished' : 'Ready';
+    el.pLabel.textContent = completed ? t('status.finished') : t('status.ready');
     el.status.textContent = msg;
     setActiveHistory(null);
     playerController.stop(msg);
@@ -1442,7 +1547,7 @@ function bootTtsApp() {
     recalcTime();
     el.pCount.textContent = '';
     el.pBar.style.width = '0%';
-    el.pLabel.textContent = 'Ready';
+    el.pLabel.textContent = t('status.ready');
     setActiveHistory(null);
     playerController.stop(message);
     if (message) el.status.textContent = message;
@@ -1453,7 +1558,7 @@ function bootTtsApp() {
 
   async function start(resumeIndex = 0){
     const original = el.teks.value.replace(/\r/g, '');
-    if (!original.trim()){ el.status.textContent = 'Isi teks dulu sebelum memutar.'; el.teks.focus(); return; }
+    if (!original.trim()){ el.status.textContent = t('msg.emptyText'); el.teks.focus(); return; }
     if (state !== 'idle') return;
     // Deteksi bahasa sumber hanya boleh mengubah kontrol ketika mode ASLI.
     // Pada mode ID, updateTranslateMode() sudah memilih bahasa dan suara
@@ -1484,16 +1589,17 @@ function bootTtsApp() {
           || voices.find(v => normalizeLocale(v.lang).startsWith('id'))
           || null;
         playbackLang = playbackVoice?.lang || 'id-ID';
-        const outputVoice = playbackVoice?.name || 'suara bawaan browser';
+        const outputVoice = playbackVoice?.name || t('msg.defaultVoice');
         setTranslationProgress('done', 100);
         appState.transitionTranslation('done', { progress:100 });
-        el.status.textContent = 'Bahasa Indonesia · ' + outputVoice;
+        el.status.textContent = t('msg.indonesianVoice', { voice: outputVoice });
       } catch (error) {
         if (error.code === 'ABORTED' || startToken !== token || !playerController.isCurrent(playerSession)) return;
         setTranslationProgress('error', 0);
         appState.transitionTranslation('error', { progress:0 });
-        el.status.textContent = 'Terjemahan gagal: ' + error.message + '. Silakan pilih teks original atau coba lagi.';
-        playerController.stop('Terjemahan gagal.');
+        const reason = ({ TIMEOUT:t('err.timeout'), NETWORK:t('err.network'), PROVIDER_FAILED:t('err.provider'), EMPTY_RESULT:t('err.empty') })[error.code] || error.message || t('err.generic');
+        el.status.textContent = t('msg.translateFailed', { reason });
+        playerController.stop(t('msg.translateStopped'));
         return;
       }
     } else {
@@ -1529,7 +1635,7 @@ function bootTtsApp() {
     wakeLockService.dispose();
   }
   function resume(){
-    el.pLabel.textContent = 'Playing…';
+    el.pLabel.textContent = t('status.playing');
     playerController.resume({ index:idx, queueLength:queue.length });
     jumpTo(idx);
   }
@@ -1549,8 +1655,8 @@ function bootTtsApp() {
   };
 
   el.berhenti.onclick = () => {
-    if (state === 'preparing') cancelActiveSession('Dihentikan.');
-    else finish('Dihentikan.');
+    if (state === 'preparing') cancelActiveSession(t('msg.stopped'));
+    else finish(t('msg.stopped'));
   };
 
   document.addEventListener('keydown', e => {
@@ -1560,17 +1666,17 @@ function bootTtsApp() {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); el.putar.click(); }
     else if (e.key === 'Escape' && !el.panel.hidden) togglePanel(false);
     else if (e.key === 'Escape' && fullPreviewOpen){ e.preventDefault(); setFullPreview(false); }
-    else if (e.key === 'Escape' && state !== 'idle') finish('Dihentikan.');
+    else if (e.key === 'Escape' && state !== 'idle') finish(t('msg.stopped'));
     else if (e.altKey && e.key === 'ArrowLeft'){ e.preventDefault(); skip(-1); }
     else if (e.altKey && e.key === 'ArrowRight'){ e.preventDefault(); skip(1); }
   });
 
   el.uji.onclick = () => {
     cancelSpeech();
-    el.status.textContent = 'Menguji suara…';
+    el.status.textContent = t('msg.testing');
     const selected = voiceService.snapshot(el.suara.value, el.bahasa.value);
     const snapshot = speechSnapshot(selected.voice, selected.lang);
-    say('Halo, ini contoh suara yang dipilih.', () => { el.status.textContent = ''; }, () => { el.status.textContent = 'Uji suara gagal.'; }, null, snapshot);
+    say(t('test.sample'), () => { el.status.textContent = ''; }, () => { el.status.textContent = t('msg.testFailed'); }, null, snapshot);
   };
 
   window.addEventListener('beforeunload', () => {
@@ -1590,7 +1696,7 @@ function bootTtsApp() {
     setActiveHistory(null);
     dropStaleQueue();
     syncFooterState();
-    el.status.textContent = 'File "' + f.name + '" dimuat.';
+    el.status.textContent = t('msg.fileLoaded', { name: f.name });
     el.berkas.value = '';
   };
   el.bersih.onclick = () => {
@@ -1605,10 +1711,10 @@ function bootTtsApp() {
 
   /* ---------- riwayat ---------- */
   function formatHistoryDate(createdAt){
-    if (!createdAt) return 'Riwayat lama';
+    if (!createdAt) return t('history.oldDate');
     const date = new Date(createdAt);
-    if (Number.isNaN(date.getTime())) return 'Tanggal tidak tersedia';
-    return new Intl.DateTimeFormat('id-ID', {
+    if (Number.isNaN(date.getTime())) return t('history.invalidDate');
+    return new Intl.DateTimeFormat(uiLang === 'en' ? 'en-US' : 'id-ID', {
       dateStyle:'medium',
       timeStyle:'short'
     }).format(date);
@@ -1644,7 +1750,7 @@ function bootTtsApp() {
     el.riwayat.innerHTML = '';
     if (!history.length){
       const li = document.createElement('li');
-      li.className = 'empty'; li.textContent = 'Belum ada. Teks yang pernah diputar akan muncul di sini.';
+      li.className = 'empty'; li.textContent = t('history.empty');
       el.riwayat.appendChild(li); return;
     }
     const pinnedCount = history.filter(item => item.pinned).length;
@@ -1662,13 +1768,13 @@ function bootTtsApp() {
       dates.className = 'history-item__dates';
       const date = document.createElement('time');
       date.className = 'history-item__datetime';
-      date.textContent = 'First: ' + formatHistoryDate(item.createdAt);
+      date.textContent = t('history.first', { date: formatHistoryDate(item.createdAt) });
       date.dateTime = item.createdAt || '';
       dates.appendChild(date);
       if (item.lastReadAt) {
         const lastRead = document.createElement('time');
         lastRead.className = 'history-item__datetime';
-        lastRead.textContent = 'Last: ' + formatHistoryDate(item.lastReadAt);
+        lastRead.textContent = t('history.last', { date: formatHistoryDate(item.lastReadAt) });
         lastRead.dateTime = item.lastReadAt;
         dates.appendChild(lastRead);
       }
@@ -1691,7 +1797,7 @@ function bootTtsApp() {
           chunkIndex:item.progress?.chunkIndex || 0,
           charOffset:item.progress?.charOffset || 0
         };
-        showResumeChoice(session, item.progress ? 'Riwayat dimuat pada posisi terakhir.' : 'Riwayat dimuat dari awal.');
+        showResumeChoice(session, item.progress ? t('msg.historyLoadedProgress') : t('msg.historyLoadedStart'));
         focusPreviewOnMobile();
         // Sengaja tidak memfokuskan textarea: di ponsel fokus tersebut
         // memunculkan keyboard dan menutupi pratinjau bacaan.
@@ -1700,20 +1806,20 @@ function bootTtsApp() {
       pin.className = 'history-action history-pin';
       pin.type = 'button';
       pin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m16 3 5 5-4 1-3 3-2 6-2-2-4 4-2-2 4-4-2-2 6-2 3-3z"/></svg>';
-      pin.title = item.pinned ? 'Lepas sematan' : 'Sematkan riwayat';
+      pin.title = item.pinned ? t('history.unpin') : t('history.pin');
       pin.setAttribute('aria-label', pin.title);
       pin.setAttribute('aria-pressed', String(Boolean(item.pinned)));
       pin.disabled = !item.pinned && pinnedCount >= 3;
       if (pin.disabled) {
-        pin.title = 'Maksimal 3 riwayat dapat disematkan';
+        pin.title = t('history.pinLimit');
         pin.setAttribute('aria-label', pin.title);
       }
       pin.onclick = () => historyController.togglePin(i);
       const d = document.createElement('button');
       d.className = 'history-action history-delete'; d.type = 'button';
       d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg>';
-      d.title = 'Hapus dari riwayat';
-      d.setAttribute('aria-label', 'Hapus dari riwayat');
+      d.title = t('history.delete');
+      d.setAttribute('aria-label', t('history.delete'));
       d.onclick = () => confirmHistoryDeletion(item);
       li.append(b, pin, d); el.riwayat.appendChild(li);
     });
@@ -1726,16 +1832,16 @@ function bootTtsApp() {
   function updateMediaSession(){
     if (!('mediaSession' in navigator)) return;
     try {
-      const title = (source || el.teks.value).trim().replace(/\s+/g, ' ').slice(0, 80) || 'Pembaca Teks';
+      const title = (source || el.teks.value).trim().replace(/\s+/g, ' ').slice(0, 80) || t('app.title');
       if ('MediaMetadata' in window) navigator.mediaSession.metadata = new MediaMetadata({
         title,
         artist:'Langsurya',
-        album:'Pembaca Teks'
+        album:t('media.album')
       });
       const actions = {
         play:() => state === 'paused' ? resume() : state === 'idle' ? start(pendingResumeIndex) : undefined,
         pause:() => state === 'playing' ? pause() : undefined,
-        stop:() => finish('Dihentikan.'),
+        stop:() => finish(t('msg.stopped')),
         previoustrack:() => skip(-1),
         nexttrack:() => skip(1)
       };
@@ -1761,6 +1867,7 @@ function bootTtsApp() {
     // Penanda kunci lama tanpa sesi tidak berguna; bersihkan agar konsisten.
     store.set('tts:kunci_layar', false);
   }
+  applyUiLanguage();
   syncFooterState();
 }
 

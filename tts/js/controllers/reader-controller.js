@@ -56,7 +56,7 @@ export function chunkText(text, max = 260) {
   return joined;
 }
 
-export function createReaderController({ reader, empty, player, panel, windowRef = window, getLastUserScroll = () => 0, onSelect = () => {} }) {
+export function createReaderController({ reader, empty, player, panel, windowRef = window, getLastUserScroll = () => 0, onSelect = () => {}, chunkTitle = 'Klik untuk membaca dari sini' }) {
   let spans = [];
   let words = [];
   const render = (source, queue) => {
@@ -69,7 +69,7 @@ export function createReaderController({ reader, empty, player, panel, windowRef
       if (item.start > position) reader.appendChild(document.createTextNode(source.slice(position, item.start)));
       const span = document.createElement('span');
       span.className = 'reader-chunk';
-      span.title = 'Klik untuk membaca dari sini';
+      span.title = typeof chunkTitle === 'function' ? chunkTitle() : chunkTitle;
       span.onclick = () => onSelect(index);
       const chunkWords = [];
       const wordPattern = /\S+/g;

@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Alat pembaca teks Langsurya untuk membacakan teks langsung dari browser.">
+<meta id="meta-description" name="description" content="Alat pembaca teks Langsurya untuk membacakan teks langsung dari browser.">
 <title>Pembaca Teks | Langsurya</title>
 <link rel="icon" type="image/jpeg" sizes="16x16" href="../assets/images/img16x16.jpg">
 <link rel="icon" type="image/jpeg" sizes="48x48" href="../assets/images/img48x48.jpg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/images/img192x192.jpg">
-<link rel="stylesheet" href="../styles.css?v=20261225-0003">
+<link rel="stylesheet" href="../styles.css?v=20261225-0004">
 </head>
 <body class="tts-page">
 <main>
@@ -16,70 +16,79 @@
     <a href="../">
       <img src="../assets/images/img48x48.jpg" width="24" height="24" alt="">
       <span>Langsurya</span>
-      <span class="tts-nav-back">Kembali ke beranda</span>
+      <span class="tts-nav-back" data-i18n="nav.home">Kembali ke beranda</span>
     </a>
   </nav>
   <header class="tts-header">
     <div class="tts-heading">
       <img class="tts-brand-logo" src="../assets/images/img192x192.jpg" width="72" height="72" alt="Logo Langsurya">
-      <h1>Pembaca Teks</h1>
+      <h1 data-i18n="app.title">Pembaca Teks</h1>
     </div>
-    <button id="tema" class="small theme-toggle" type="button" aria-label="Ganti tema" title="Ganti tema">
-      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
-      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
-    </button>
+    <div class="tts-header-actions">
+      <button id="ui-lang" class="small lang-toggle" type="button" aria-label="Ganti bahasa tampilan" title="Ganti bahasa tampilan">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4M12 3.5c2.2 2.35 3.3 5.18 3.3 8.5S14.2 18.15 12 20.5M12 3.5C9.8 5.85 8.7 8.68 8.7 12s1.1 6.15 3.3 8.5"/></svg>
+        <span id="ui-lang-label">ID</span>
+      </button>
+      <button id="tema" class="small theme-toggle" type="button" aria-label="Ganti tema" title="Ganti tema" data-i18n-aria="theme.label" data-i18n-title="theme.label">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+      </button>
+    </div>
   </header>
 
   <section class="card tts-card">
     <div class="tts-workspace">
       <div class="tts-source-pane">
         <div class="pane-heading">
-          <span class="pane-kicker">TEKS</span>
+          <span class="pane-kicker" data-i18n="source.kicker">TEKS</span>
           <span id="hitung" class="count-badge">0 karakter · 0 kata</span>
         </div>
-        <label class="sr-only" for="teks">Teks untuk dibacakan</label>
-        <textarea id="teks" placeholder="Tulis atau tempel teks yang ingin didengarkan..."></textarea>
+        <label class="sr-only" for="teks" data-i18n="source.label">Teks untuk dibacakan</label>
+        <textarea id="teks" placeholder="Tulis atau tempel teks yang ingin didengarkan..." data-i18n-placeholder="source.placeholder"></textarea>
         <div class="source-actions">
-          <button id="muat" class="small" type="button">＋ Buka .txt</button>
-          <button id="bersih" class="small subtle-danger" type="button">Kosongkan</button>
+          <button id="muat" class="small source-btn" type="button">＋ <span data-i18n="source.open">Buka .txt</span></button>
+          <button id="bersih" class="small source-btn subtle-danger" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg>
+            <span data-i18n="source.clear">Kosongkan</span>
+          </button>
           <input id="berkas" type="file" accept=".txt,text/plain" hidden>
         </div>
       </div>
 
       <aside id="preview-pane" class="tts-output-pane" aria-labelledby="output-title">
         <div class="pane-heading">
-          <span class="pane-kicker" id="output-title">PRATINJAU</span>
+          <span class="pane-kicker" id="output-title" data-i18n="preview.kicker">PRATINJAU</span>
           <div class="pane-heading-actions">
-            <button id="perbesar" class="icon-btn preview-expand" type="button" aria-label="Perbesar pratinjau" aria-expanded="false" aria-controls="preview-pane" title="Perbesar pratinjau">
+            <button id="perbesar" class="icon-btn preview-expand" type="button" aria-label="Perbesar pratinjau" aria-expanded="false" aria-controls="preview-pane" title="Perbesar pratinjau" data-i18n-aria="preview.expand" data-i18n-title="preview.expand">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5h2V6h3V4zm6 0v2h3v3h2V4h-5zM4 15v5h5v-2H6v-3H4zm14 3h-3v2h5v-5h-2v3z"/></svg>
             </button>
           </div>
         </div>
         <div class="reader-full-head">
           <div class="reader-full-labels">
-            <span class="pane-kicker">PRATINJAU PENUH</span>
+            <span class="pane-kicker" data-i18n="preview.fullKicker">PRATINJAU PENUH</span>
             <strong id="reader-full-title">—</strong>
           </div>
           <div class="reader-full-actions">
-            <button id="teks-kecil" class="icon-btn" type="button" aria-label="Perkecil ukuran teks" title="Perkecil ukuran teks">A−</button>
-            <button id="teks-besar" class="icon-btn" type="button" aria-label="Perbesar ukuran teks" title="Perbesar ukuran teks">A+</button>
-            <button id="tutup-pratinjau" class="icon-btn" type="button" aria-label="Tutup pratinjau penuh" title="Tutup pratinjau penuh (Esc)">✕</button>
+            <button id="teks-kecil" class="icon-btn" type="button" aria-label="Perkecil ukuran teks" title="Perkecil ukuran teks" data-i18n-aria="preview.smaller" data-i18n-title="preview.smaller">A−</button>
+            <button id="teks-besar" class="icon-btn" type="button" aria-label="Perbesar ukuran teks" title="Perbesar ukuran teks" data-i18n-aria="preview.bigger" data-i18n-title="preview.bigger">A+</button>
+            <button id="tutup-pratinjau" class="icon-btn" type="button" aria-label="Tutup pratinjau penuh" title="Tutup pratinjau penuh (Esc)" data-i18n-aria="preview.close" data-i18n-title="preview.closeTitle">✕</button>
           </div>
         </div>
         <div id="reader-empty" class="reader-empty">
           <div class="reader-empty-icon" aria-hidden="true">Aa</div>
-          <strong>Belum ada teks</strong>
+          <strong data-i18n="preview.empty">Belum ada teks</strong>
         </div>
-        <div id="reader" class="reader" hidden aria-label="Teks yang sedang dibacakan"></div>
-        <button id="ikuti-bacaan" class="follow-btn" type="button" hidden>Kembali ke bacaan</button>
+        <div id="reader" class="reader" hidden aria-label="Teks yang sedang dibacakan" data-i18n-aria="reader.label"></div>
+        <button id="ikuti-bacaan" class="follow-btn" type="button" hidden data-i18n="reader.follow">Kembali ke bacaan</button>
         <div id="resume-actions" class="resume-actions" hidden>
           <button id="resume-last" class="resume-btn resume-btn--primary" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-            <span class="resume-btn__text">Resume</span>
+            <span class="resume-btn__text" data-i18n="resume.resume">Lanjutkan</span>
           </button>
           <button id="restart-reading" class="resume-btn" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>
-            <span class="resume-btn__text">Restart</span>
+            <span class="resume-btn__text" data-i18n="resume.restart">Mulai ulang</span>
           </button>
         </div>
       </aside>
@@ -91,32 +100,32 @@
         <span class="compact-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4M12 3.5c2.2 2.35 3.3 5.18 3.3 8.5S14.2 18.15 12 20.5M12 3.5C9.8 5.85 8.7 8.68 8.7 12s1.1 6.15 3.3 8.5"/></svg>
         </span>
-        <label for="bahasa">Bahasa teks</label>
+        <label for="bahasa" data-i18n="toolbar.language">Bahasa teks</label>
         <select id="bahasa"></select>
       </div>
       <div class="select-field voice-field">
         <span class="compact-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M5 10v4h3l4 3.3V6.7L8 10H5zM15.2 9a4 4 0 0 1 0 6M17.7 6.7a7.2 7.2 0 0 1 0 10.6"/></svg>
         </span>
-        <label for="suara">Pilihan suara</label>
+        <label for="suara" data-i18n="toolbar.voice">Pilihan suara</label>
         <select id="suara"></select>
       </div>
       <div class="read-mode-field">
-        <span class="field-label" id="mode-baca-label">Bahasa bacaan</span>
+        <span class="field-label" id="mode-baca-label" data-i18n="toolbar.readMode">Bahasa bacaan</span>
         <div id="mode-baca" class="mode-switch" role="radiogroup" aria-labelledby="mode-baca-label">
           <label class="mode-option">
             <input id="mode-original" type="radio" name="mode-baca" value="original" checked>
-            <span title="Baca teks asli"><strong>Asli</strong></span>
+            <span title="Baca teks asli" data-i18n-title="toolbar.modeOriginalTitle"><strong data-i18n="toolbar.modeOriginal">Asli</strong></span>
           </label>
           <label class="mode-option">
             <input id="mode-id" type="radio" name="mode-baca" value="id">
-            <span title="Terjemahkan dan baca dalam Bahasa Indonesia"><strong>ID</strong></span>
+            <span title="Terjemahkan dan baca dalam Bahasa Indonesia" data-i18n-title="toolbar.modeIdTitle"><strong data-i18n="toolbar.modeId">ID</strong></span>
           </label>
         </div>
       </div>
       </div>
 
-      <div id="translate-info" class="translate-info" hidden>
+      <div id="translate-info" class="translate-info" hidden data-i18n="translate.info">
         Diterjemahkan ke Indonesia.
       </div>
       <div id="translate-progress" class="translate-progress" role="status" aria-live="polite" hidden>
@@ -133,22 +142,22 @@
       </div>
     </div>
 
-    <div id="panel" class="controls" role="dialog" aria-label="Pengaturan suara" hidden>
+    <div id="panel" class="controls" role="dialog" aria-label="Pengaturan suara" data-i18n-aria="panel.title" hidden>
       <div class="panel-head">
-        <strong>Pengaturan suara</strong>
-        <button id="uji" class="ghost-btn" type="button">Uji suara</button>
-        <button id="tutup" class="icon-btn" type="button" aria-label="Tutup pengaturan">✕</button>
+        <strong data-i18n="panel.title">Pengaturan suara</strong>
+        <button id="uji" class="ghost-btn" type="button" data-i18n="panel.test">Uji suara</button>
+        <button id="tutup" class="icon-btn" type="button" aria-label="Tutup pengaturan" data-i18n-aria="panel.close">✕</button>
       </div>
       <div class="ctl">
         <div class="ctl-head">
-          <label for="rate">Kecepatan</label>
-          <button class="reset" type="button" data-target="rate" hidden>Reset</button>
+          <label for="rate" data-i18n="panel.rate">Kecepatan</label>
+          <button class="reset" type="button" data-target="rate" hidden data-i18n="panel.reset">Reset</button>
           <output id="o-rate" class="val" for="rate">1×</output>
         </div>
         <div class="ctl-row">
-          <button class="step" type="button" data-target="rate" data-dir="-1" aria-label="Perlambat">−</button>
+          <button class="step" type="button" data-target="rate" data-dir="-1" aria-label="Perlambat" data-i18n-aria="panel.slower">−</button>
           <input id="rate" type="range" min="0.5" max="2" step="0.05" value="1">
-          <button class="step" type="button" data-target="rate" data-dir="1" aria-label="Percepat">+</button>
+          <button class="step" type="button" data-target="rate" data-dir="1" aria-label="Percepat" data-i18n-aria="panel.faster">+</button>
         </div>
         <div class="presets">
           <button class="chip" type="button" data-target="rate" data-value="0.75">0.75×</button>
@@ -161,32 +170,32 @@
 
       <div class="ctl">
         <div class="ctl-head">
-          <label for="pitch">Nada</label>
-          <button class="reset" type="button" data-target="pitch" hidden>Reset</button>
+          <label for="pitch" data-i18n="panel.pitch">Nada</label>
+          <button class="reset" type="button" data-target="pitch" hidden data-i18n="panel.reset">Reset</button>
           <output id="o-pitch" class="val" for="pitch">Normal</output>
         </div>
         <div class="ctl-row">
-          <button class="step" type="button" data-target="pitch" data-dir="-1" aria-label="Turunkan nada">−</button>
+          <button class="step" type="button" data-target="pitch" data-dir="-1" aria-label="Turunkan nada" data-i18n-aria="panel.lowerPitch">−</button>
           <input id="pitch" type="range" min="0" max="2" step="0.1" value="1">
-          <button class="step" type="button" data-target="pitch" data-dir="1" aria-label="Naikkan nada">+</button>
+          <button class="step" type="button" data-target="pitch" data-dir="1" aria-label="Naikkan nada" data-i18n-aria="panel.higherPitch">+</button>
         </div>
         <div class="presets">
-          <button class="chip" type="button" data-target="pitch" data-value="0.6">Rendah</button>
+          <button class="chip" type="button" data-target="pitch" data-value="0.6" data-i18n="pitch.chipLow">Rendah</button>
           <button class="chip" type="button" data-target="pitch" data-value="1">Normal</button>
-          <button class="chip" type="button" data-target="pitch" data-value="1.4">Tinggi</button>
+          <button class="chip" type="button" data-target="pitch" data-value="1.4" data-i18n="pitch.chipHigh">Tinggi</button>
         </div>
       </div>
 
       <div class="ctl">
         <div class="ctl-head">
-          <label for="volume">Volume</label>
-          <button class="reset" type="button" data-target="volume" hidden>Reset</button>
+          <label for="volume" data-i18n="panel.volume">Volume</label>
+          <button class="reset" type="button" data-target="volume" hidden data-i18n="panel.reset">Reset</button>
           <output id="o-volume" class="val" for="volume">100%</output>
         </div>
         <div class="ctl-row">
-          <button class="step" type="button" data-target="volume" data-dir="-1" aria-label="Kecilkan volume">−</button>
+          <button class="step" type="button" data-target="volume" data-dir="-1" aria-label="Kecilkan volume" data-i18n-aria="panel.lowerVolume">−</button>
           <input id="volume" type="range" min="0" max="1" step="0.05" value="1">
-          <button class="step" type="button" data-target="volume" data-dir="1" aria-label="Besarkan volume">+</button>
+          <button class="step" type="button" data-target="volume" data-dir="1" aria-label="Besarkan volume" data-i18n-aria="panel.higherVolume">+</button>
         </div>
         <div class="presets">
           <button class="chip" type="button" data-target="volume" data-value="0.25">25%</button>
@@ -198,14 +207,14 @@
 
       <div class="ctl">
         <div class="ctl-head">
-          <label for="text-size">Ukuran teks</label>
-          <button class="reset" type="button" data-target="textSize" hidden>Reset</button>
+          <label for="text-size" data-i18n="panel.textSize">Ukuran teks</label>
+          <button class="reset" type="button" data-target="textSize" hidden data-i18n="panel.reset">Reset</button>
           <output id="o-textSize" class="val" for="text-size">100%</output>
         </div>
         <div class="ctl-row">
-          <button class="step" type="button" data-target="textSize" data-dir="-1" aria-label="Perkecil teks">−</button>
+          <button class="step" type="button" data-target="textSize" data-dir="-1" aria-label="Perkecil teks" data-i18n-aria="panel.smallerText">−</button>
           <input id="text-size" type="range" min="0.7" max="1.25" step="0.05" value="1">
-          <button class="step" type="button" data-target="textSize" data-dir="1" aria-label="Perbesar teks">+</button>
+          <button class="step" type="button" data-target="textSize" data-dir="1" aria-label="Perbesar teks" data-i18n-aria="panel.biggerText">+</button>
         </div>
         <div class="presets">
           <button class="chip" type="button" data-target="textSize" data-value="0.7">70%</button>
@@ -220,14 +229,14 @@
     <div class="tts-feedback">
       <div id="status" class="status" role="status" aria-live="polite"></div>
       <div id="notice" class="notice" hidden></div>
-      <div id="android-warning" class="android-warning" hidden>Suara perangkat bisa berhenti saat pindah aplikasi atau layar mati.</div>
+      <div id="android-warning" class="android-warning" hidden data-i18n="android.warning">Suara perangkat bisa berhenti saat pindah aplikasi atau layar mati.</div>
       <div id="app-version" class="app-version" aria-live="polite">Versi web: memuat…</div>
     </div>
   </section>
 
   <section class="card history">
     <div class="history-heading">
-      <span class="pane-kicker">TERAKHIR DIPUTAR</span>
+      <span class="pane-kicker" data-i18n="history.kicker">TERAKHIR DIPUTAR</span>
     </div>
     <ul id="riwayat"></ul>
   </section>
@@ -237,56 +246,56 @@
   <div class="history-delete-icon" aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg>
   </div>
-  <h2 id="history-delete-title">Hapus riwayat bacaan?</h2>
-  <p id="history-delete-description">Bacaan ini akan dihapus dari riwayat dan tidak dapat dikembalikan.</p>
+  <h2 id="history-delete-title" data-i18n="delete.title">Hapus riwayat bacaan?</h2>
+  <p id="history-delete-description" data-i18n="delete.description">Bacaan ini akan dihapus dari riwayat dan tidak dapat dikembalikan.</p>
   <p id="history-delete-preview" class="history-delete-preview"></p>
   <div class="history-delete-actions">
-    <button id="history-delete-cancel" type="button">Batal</button>
-    <button id="history-delete-confirm" type="button" class="history-delete-confirm">Hapus riwayat</button>
+    <button id="history-delete-cancel" type="button" data-i18n="delete.cancel">Batal</button>
+    <button id="history-delete-confirm" type="button" class="history-delete-confirm" data-i18n="delete.confirm">Hapus riwayat</button>
   </div>
 </dialog>
 
-<button id="refresh-update" class="refresh-update" type="button" hidden aria-label="Muat versi terbaru" title="Muat versi terbaru">
+<button id="refresh-update" class="refresh-update" type="button" hidden aria-label="Muat versi terbaru" title="Muat versi terbaru" data-i18n-aria="refresh.label" data-i18n-title="refresh.label">
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7v5h-5M4 17v-5h5M5.8 9a7 7 0 0 1 11.7-2L20 12M4 12l2.5 5a7 7 0 0 0 11.7-2"/></svg>
-  <span>Update tersedia</span>
+  <span data-i18n="refresh.button">Update tersedia</span>
 </button>
 
-<footer id="tts-footer" class="player-dock" aria-label="Pemutar teks">
+<footer id="tts-footer" class="player-dock" aria-label="Pemutar teks" data-i18n-aria="dock.label">
   <div id="catatan-kunci" class="player-dock-note" hidden>
-    <span>Kunci hanya memblokir sentuhan di aplikasi. Tombol daya dan tombol navigasi HP tetap berfungsi.</span>
-    <button id="tutup-catatan-kunci" class="icon-btn" type="button" aria-label="Tutup catatan kunci">✕</button>
+    <span data-i18n="dock.lockNote">Kunci hanya memblokir sentuhan di aplikasi. Tombol daya dan tombol navigasi HP tetap berfungsi.</span>
+    <button id="tutup-catatan-kunci" class="icon-btn" type="button" aria-label="Tutup catatan kunci" data-i18n-aria="dock.lockNoteClose">✕</button>
   </div>
   <div id="player" class="player" data-state="idle">
-    <button id="mundur" class="icon-btn skip-btn" type="button" aria-label="Mundur 10 detik" data-tip="Mundur 10 detik" disabled>
+    <button id="mundur" class="icon-btn skip-btn" type="button" aria-label="Mundur 10 detik" data-tip="Mundur 10 detik" data-i18n-aria="player.back10" data-i18n-data-tip="player.back10" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16.5" text-anchor="middle">10</text></svg>
     </button>
-    <button id="putar" class="play-btn" type="button" aria-label="Putar" title="Putar (Ctrl+Enter)">
+    <button id="putar" class="play-btn" type="button" aria-label="Putar" title="Putar (Ctrl+Enter)" data-i18n-aria="player.play" data-i18n-title="player.play">
       <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
       <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
     </button>
-    <button id="maju" class="icon-btn skip-btn" type="button" aria-label="Maju 10 detik" data-tip="Maju 10 detik" disabled>
+    <button id="maju" class="icon-btn skip-btn" type="button" aria-label="Maju 10 detik" data-tip="Maju 10 detik" data-i18n-aria="player.forward10" data-i18n-data-tip="player.forward10" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16.5" text-anchor="middle">10</text></svg>
     </button>
     <div class="p-main">
       <div class="p-top">
-        <span id="p-label" class="p-label">Ready</span>
+        <span id="p-label" class="p-label">Siap diputar</span>
         <span id="p-title" class="p-title" hidden></span>
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span id="p-count" class="p-count"></span>
-        <span id="p-time" class="p-time" title="Perkiraan sisa / total waktu" aria-label="Sisa waktu / total waktu (perkiraan)">--:-- / --:--</span>
+        <span id="p-time" class="p-time" title="Perkiraan sisa / total waktu" aria-label="Sisa waktu / total waktu (perkiraan)" data-i18n-title="time.title" data-i18n-aria="time.aria">--:-- / --:--</span>
       </div>
       <div class="p-track"><div id="p-bar" class="p-bar"></div></div>
     </div>
-    <button id="berhenti" class="icon-btn danger" type="button" aria-label="Berhenti" title="Berhenti (Esc)" disabled>
+    <button id="berhenti" class="icon-btn danger" type="button" aria-label="Berhenti" title="Berhenti (Esc)" data-i18n-aria="player.stop" data-i18n-title="player.stopTitle" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
     </button>
-    <button id="perbesarFooter" class="icon-btn dock-icon" type="button" aria-label="Perbesar pratinjau" aria-expanded="false" aria-controls="preview-pane" title="Perbesar pratinjau" disabled>
+    <button id="perbesarFooter" class="icon-btn dock-icon" type="button" aria-label="Perbesar pratinjau" aria-expanded="false" aria-controls="preview-pane" title="Perbesar pratinjau" data-i18n-aria="preview.expand" data-i18n-title="preview.expand" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5h2V6h3V4zm6 0v2h3v3h2V4h-5zM4 15v5h5v-2H6v-3H4zm14 3h-3v2h5v-5h-2v3z"/></svg>
     </button>
-    <button id="kunci" class="icon-btn dock-icon" type="button" aria-label="Kunci layar" title="Kunci layar" aria-pressed="false" disabled>
+    <button id="kunci" class="icon-btn dock-icon" type="button" aria-label="Kunci layar" title="Kunci layar" aria-pressed="false" data-i18n-aria="player.lock" data-i18n-title="player.lock" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1V7a5 5 0 0 0-5-5zm3 8H9V7a3 3 0 0 1 6 0v3z"/></svg>
     </button>
-    <button id="atur" class="ghost-btn" type="button" aria-expanded="false" aria-controls="panel" aria-label="Pengaturan suara" title="Kecepatan, nada, volume, dan ukuran teks">⚙ <span id="atur-info">1× · 100%</span></button>
+    <button id="atur" class="ghost-btn" type="button" aria-expanded="false" aria-controls="panel" aria-label="Pengaturan suara" title="Kecepatan, nada, volume, dan ukuran teks" data-i18n-aria="panel.title" data-i18n-title="player.settingsTitle">⚙ <span id="atur-info">1× · 100%</span></button>
   </div>
 </footer>
 
@@ -294,17 +303,17 @@
   <div class="lock-icon" aria-hidden="true">
     <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1V7a5 5 0 0 0-5-5zm3 8H9V7a3 3 0 0 1 6 0v3z"/></svg>
   </div>
-  <h2 id="kunci-judul">Layar terkunci</h2>
+  <h2 id="kunci-judul" data-i18n="lock.title">Layar terkunci</h2>
   <p id="kunci-teks" class="lock-text">—</p>
-  <p id="kunci-status" class="lock-status">Paused</p>
+  <p id="kunci-status" class="lock-status">Dijeda</p>
   <div class="lock-track" aria-hidden="true"><div id="kunci-bar" class="lock-bar"></div></div>
   <p id="kunci-waktu" class="lock-time">--:-- / --:--</p>
   <button id="buka-kunci" class="lock-unlock" type="button">
     <span class="lock-unlock-fill" aria-hidden="true"></span>
-    <span class="lock-unlock-label">Tahan 1,5 detik untuk membuka</span>
+    <span class="lock-unlock-label" data-i18n="lock.hold">Tahan 1,5 detik untuk membuka</span>
   </button>
 </div>
 
-<script type="module" src="../script.js?v=20261225-0003"></script>
+<script type="module" src="../script.js?v=20261225-0004"></script>
 </body>
 </html>

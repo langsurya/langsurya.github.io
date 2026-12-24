@@ -47,9 +47,9 @@ export function formatClock(seconds) {
 }
 
 /** Label "sisa / total" beserta aria-label-nya. */
-export function describeTime(remaining, total, hasContent) {
-  if (!hasContent) return { text: EMPTY_TIME_TEXT, ariaLabel: TIME_ARIA_LABEL };
+export function describeTime(remaining, total, hasContent, ariaLabel = TIME_ARIA_LABEL) {
+  if (!hasContent) return { text: EMPTY_TIME_TEXT, ariaLabel };
   const safeTotal = Math.max(0, Number(total) || 0);
   const text = formatClock(clampRemaining(remaining, safeTotal)) + ' / ' + formatClock(safeTotal);
-  return { text, ariaLabel: TIME_ARIA_LABEL + ': ' + text };
+  return { text, ariaLabel: ariaLabel + ': ' + text };
 }
