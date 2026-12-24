@@ -1509,19 +1509,31 @@ function bootTtsApp() {
       li.className = 'empty'; li.textContent = 'Belum ada. Teks yang pernah diputar akan muncul di sini.';
       el.riwayat.appendChild(li); return;
     }
+    const pinnedCount = history.filter(item => item.pinned).length;
     history.forEach((item, i) => {
       const li = document.createElement('li');
+      if (item.pinned) li.classList.add('is-pinned');
       const b = document.createElement('button');
       const firstLine = item.text.split(/\r?\n/).find(line => line.trim()) || item.text;
       const title = document.createElement('span');
       title.className = 'history-item__title';
-      title.textContent = firstLine.trim();
+      title.textContent = (item.pinned ? '📌 ' : '') + firstLine.trim();
       const date = document.createElement('time');
       date.className = 'history-item__datetime';
-      date.textContent = formatHistoryDate(item.createdAt);
+      date.textContent = 'Pertama dibaca: ' + formatHistoryDate(item.createdAt);
       date.dateTime = item.createdAt || '';
+      const dates = document.createElement('span');
+      dates.className = 'history-item__dates';
+      dates.appendChild(date);
+      if (item.lastReadAt) {
+        const lastRead = document.createElement('time');
+        lastRead.className = 'history-item__datetime';
+        lastRead.textContent = 'Terakhir dibaca: ' + formatHistoryDate(item.lastReadAt);
+        lastRead.dateTime = item.lastReadAt;
+        dates.appendChild(lastRead);
+      }
       b.className = 'txt'; b.type = 'button'; b.title = item.text;
-      b.append(title, date);
+      b.append(title, dates);
       b.onclick = () => {
         activeHistoryText = item.text;
         const session = {
@@ -1533,11 +1545,21 @@ function bootTtsApp() {
         if (!item.progress) el.resumeLast.textContent = 'Lanjutkan dari terakhir';
         el.teks.focus();
       };
+      const pin = document.createElement('button');
+      pin.className = 'small history-pin';
+      pin.type = 'button';
+      pin.textContent = item.pinned ? 'Lepas' : 'Semat';
+      pin.title = item.pinned ? 'Lepas sematan' : 'Sematkan riwayat';
+      pin.setAttribute('aria-label', pin.title);
+      pin.setAttribute('aria-pressed', String(Boolean(item.pinned)));
+      pin.disabled = !item.pinned && pinnedCount >= 3;
+      if (pin.disabled) pin.title = 'Maksimal 3 riwayat dapat disematkan';
+      pin.onclick = () => historyController.togglePin(i);
       const d = document.createElement('button');
       d.className = 'small'; d.type = 'button'; d.textContent = 'Hapus';
       d.setAttribute('aria-label', 'Hapus dari riwayat');
       d.onclick = () => historyController.remove(i);
-      li.append(b, d); el.riwayat.appendChild(li);
+      li.append(b, pin, d); el.riwayat.appendChild(li);
     });
   }
   historyController = createHistoryController({ storage, onChange:renderHistory });

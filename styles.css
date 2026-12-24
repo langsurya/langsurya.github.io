@@ -212,6 +212,10 @@ button.danger{color:var(--danger)}
 .history-item__datetime{
   display:block;margin-top:5px;color:var(--muted);font-size:.75rem;line-height:1.3;
 }
+.history-item__dates{display:block}
+.history li.is-pinned{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.history-pin{flex:none;color:var(--accent)}
+.history-pin[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 13%,var(--panel));border-color:var(--accent)}
 .history .empty{color:var(--muted);font-size:.9rem}
 .small{padding:6px 10px;font-size:.85rem}
 

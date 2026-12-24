@@ -46,6 +46,8 @@ function validHistory(value) {
       return {
         text,
         createdAt:isString(item.createdAt) ? item.createdAt : null,
+        lastReadAt:isString(item.lastReadAt) ? item.lastReadAt : null,
+        pinned:item.pinned === true,
         progress
       };
     })

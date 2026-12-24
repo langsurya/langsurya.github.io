@@ -30,4 +30,4 @@ export const SETTING_LIMITS = Object.freeze({
   textSize: Object.freeze({ min: 0.7, max: 1.25, fallback: 1 })
 });
 
-export const MAX_HISTORY_ITEMS = 5;
+export const MAX_HISTORY_ITEMS = 8;
