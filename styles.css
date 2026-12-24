@@ -847,3 +847,20 @@ html.tts-locked,html.tts-locked body{overflow:hidden;overscroll-behavior:none}
   .history-delete-actions button{flex:1;padding:10px}
 }
 
+/* Cegah hover menempel setelah tombol disentuh di mobile */
+@media (hover: none) and (pointer: coarse) {
+  .skip-btn:hover:not(:disabled) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--accent);
+  }
+
+  .skip-btn:active:not(:disabled) {
+    background: color-mix(
+      in srgb,
+      var(--accent) 14%,
+      transparent
+    );
+  }
+}
+
