@@ -8,7 +8,7 @@
 <link rel="icon" type="image/jpeg" sizes="16x16" href="../assets/images/img16x16.jpg">
 <link rel="icon" type="image/jpeg" sizes="48x48" href="../assets/images/img48x48.jpg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/images/img192x192.jpg">
-<link rel="stylesheet" href="../styles.css?v=20261224-2246">
+<link rel="stylesheet" href="../styles.css?v=20261224-2317">
 </head>
 <body class="tts-page">
 <main>
@@ -22,11 +22,7 @@
   <header class="tts-header">
     <div class="tts-heading">
       <img class="tts-brand-logo" src="../assets/images/img192x192.jpg" width="72" height="72" alt="Logo Langsurya">
-      <div>
-        <span class="tts-product-label">LANGSURYA AUDIO</span>
       <h1>Pembaca Teks</h1>
-      <p class="sub">Dengarkan tulisan atau dokumen teks langsung dari browser.</p>
-      </div>
     </div>
     <button id="tema" class="small theme-toggle" type="button" aria-label="Ganti tema" title="Ganti tema">
       <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
@@ -38,10 +34,7 @@
     <div class="tts-workspace">
       <div class="tts-source-pane">
         <div class="pane-heading">
-          <div>
-            <span class="pane-kicker">TEKS</span>
-            <h2>Tulis teks</h2>
-          </div>
+          <span class="pane-kicker">TEKS</span>
           <span id="hitung" class="count-badge">0 karakter · 0 kata</span>
         </div>
         <label class="sr-only" for="teks">Teks untuk dibacakan</label>
@@ -55,12 +48,8 @@
 
       <aside id="preview-pane" class="tts-output-pane" aria-labelledby="output-title">
         <div class="pane-heading">
-          <div>
-            <span class="pane-kicker">PRATINJAU</span>
-            <h2 id="output-title">Pratinjau bacaan</h2>
-          </div>
+          <span class="pane-kicker" id="output-title">PRATINJAU</span>
           <div class="pane-heading-actions">
-            <span class="live-badge"><i aria-hidden="true"></i> Aktif</span>
             <button id="perbesar" class="icon-btn preview-expand" type="button" aria-label="Perbesar pratinjau" aria-expanded="false" aria-controls="preview-pane" title="Perbesar pratinjau">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5h2V6h3V4zm6 0v2h3v3h2V4h-5zM4 15v5h5v-2H6v-3H4zm14 3h-3v2h5v-5h-2v3z"/></svg>
             </button>
@@ -79,8 +68,7 @@
         </div>
         <div id="reader-empty" class="reader-empty">
           <div class="reader-empty-icon" aria-hidden="true">Aa</div>
-          <strong>Pratinjau akan muncul di sini</strong>
-          <span>Atur bahasa dan suara, lalu tekan Putar.</span>
+          <strong>Belum ada teks</strong>
         </div>
         <div id="reader" class="reader" hidden aria-label="Teks yang sedang dibacakan"></div>
         <button id="ikuti-bacaan" class="follow-btn" type="button" hidden>Kembali ke bacaan</button>
@@ -123,7 +111,7 @@
       </div>
 
       <div id="translate-info" class="translate-info" hidden>
-        Otomatis diterjemahkan ke Indonesia.
+        Diterjemahkan ke Indonesia.
       </div>
       <div id="translate-progress" class="translate-progress" role="status" aria-live="polite" hidden>
         <div class="translate-progress-head">
@@ -226,15 +214,14 @@
     <div class="tts-feedback">
       <div id="status" class="status" role="status" aria-live="polite"></div>
       <div id="notice" class="notice" hidden></div>
-      <div id="android-warning" class="android-warning" hidden>Mode suara perangkat bisa berhenti saat pindah aplikasi atau layar mati.</div>
+      <div id="android-warning" class="android-warning" hidden>Suara perangkat bisa berhenti saat pindah aplikasi atau layar mati.</div>
       <div id="app-version" class="app-version" aria-live="polite">Versi web: memuat…</div>
     </div>
   </section>
 
   <section class="card history">
     <div class="history-heading">
-      <div><span class="pane-kicker">TERAKHIR DIPUTAR</span><h2>Riwayat bacaan</h2></div>
-      <span class="history-hint">Klik teks untuk memuat kembali</span>
+      <span class="pane-kicker">TERAKHIR DIPUTAR</span>
     </div>
     <ul id="riwayat"></ul>
   </section>
@@ -311,6 +298,6 @@
   </button>
 </div>
 
-<script type="module" src="../script.js?v=20261224-2246"></script>
+<script type="module" src="../script.js?v=20261224-2317"></script>
 </body>
 </html>

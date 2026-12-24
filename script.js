@@ -1635,14 +1635,16 @@ function bootTtsApp() {
         dates.appendChild(now);
       }
       const date = document.createElement('time');
-      date.className = 'history-item__datetime';
-      date.textContent = 'First: ' + formatHistoryDate(item.createdAt);
+      date.className = 'history-item__datetime history-item__datetime--first';
+      date.dataset.label = 'Dibuat';
+      date.textContent = formatHistoryDate(item.createdAt);
       date.dateTime = item.createdAt || '';
       dates.appendChild(date);
       if (item.lastReadAt) {
         const lastRead = document.createElement('time');
-        lastRead.className = 'history-item__datetime';
-        lastRead.textContent = 'Last: ' + formatHistoryDate(item.lastReadAt);
+        lastRead.className = 'history-item__datetime history-item__datetime--last';
+        lastRead.dataset.label = 'Terakhir';
+        lastRead.textContent = formatHistoryDate(item.lastReadAt);
         lastRead.dateTime = item.lastReadAt;
         dates.appendChild(lastRead);
       }

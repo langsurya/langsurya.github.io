@@ -212,6 +212,7 @@ button.danger{color:var(--danger)}
 .history-item__datetime{
   display:block;margin-top:5px;color:var(--muted);font-size:.75rem;line-height:1.3;
 }
+.history-item__datetime::before{content:attr(data-label) ": "}
 .history-item__dates{display:block}
 .history li.is-pinned{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 /* Riwayat yang sedang dibacakan: penanda kiri + label status. */
@@ -389,18 +390,14 @@ html:has(body.tts-page){overflow-x:clip}
 .tts-header{position:relative}
 .tts-heading{display:flex;align-items:center;gap:15px;min-width:0}
 .tts-brand-logo{width:72px;height:72px;flex:none;border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));border-radius:16px;object-fit:cover;box-shadow:0 10px 25px color-mix(in srgb,#000 18%,transparent)}
-.tts-product-label{display:block;margin-bottom:2px;color:var(--accent);font-size:.64rem;font-weight:800;letter-spacing:.14em}
 .tts-card{padding:0;overflow:hidden;border-radius:20px;box-shadow:0 18px 60px color-mix(in srgb,var(--ink) 10%,transparent)}
 .tts-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:390px}
 .tts-source-pane,.tts-output-pane{min-width:0;padding:22px}
 .tts-source-pane{display:flex;flex-direction:column;border-right:1px solid var(--line);background:color-mix(in srgb,var(--panel) 93%,var(--bg))}
 .tts-output-pane{display:flex;flex-direction:column;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 5%,var(--panel)),var(--panel))}
-.pane-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
-.pane-heading h2,.history-heading h2{margin:1px 0 0;font-size:1.08rem;letter-spacing:-.015em}
+.pane-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
 .pane-kicker{display:block;color:var(--accent);font-size:.67rem;font-weight:800;letter-spacing:.13em}
-.count-badge,.live-badge{flex:none;padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:.72rem;font-weight:650;background:var(--panel)}
-.live-badge{display:flex;align-items:center;gap:6px;color:var(--accent)}
-.live-badge i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+.count-badge{flex:none;padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:.72rem;font-weight:650;background:var(--panel)}
 .tts-source-pane textarea{flex:1;min-height:260px;max-height:none;resize:none;border:0;border-radius:12px;padding:16px;background:color-mix(in srgb,var(--bg) 55%,var(--panel));box-shadow:inset 0 0 0 1px var(--line);font-size:.96rem}
 .source-actions{display:flex;align-items:center;gap:8px;margin-top:12px}
 .source-actions .small{border-radius:999px;background:transparent}
@@ -408,9 +405,7 @@ html:has(body.tts-page){overflow-x:clip}
 .reader-empty{flex:1;display:grid;place-content:center;justify-items:center;text-align:center;gap:7px;min-height:250px;padding:28px;color:var(--muted);border:1px dashed color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:14px}
 .reader-empty[hidden]{display:none}
 .reader-empty-icon{display:grid;place-items:center;width:54px;height:54px;margin-bottom:5px;border-radius:16px;background:color-mix(in srgb,var(--accent) 13%,var(--panel));color:var(--accent);font-weight:800;font-size:1.1rem}
-.reader-empty-icon img{width:38px;height:38px;border-radius:10px;object-fit:cover;box-shadow:0 5px 14px color-mix(in srgb,#000 18%,transparent)}
 .reader-empty strong{color:var(--ink);font-size:.95rem}
-.reader-empty span{max-width:300px;font-size:.82rem}
 .tts-output-pane .reader{flex:1;margin:0;max-height:330px;min-height:250px;padding:18px;border-style:solid;border-color:color-mix(in srgb,var(--accent) 24%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--panel) 82%,transparent);font-size:calc(.96rem * var(--reader-scale,1));line-height:1.85}
 .tts-toolbar{padding:18px 22px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 38%,var(--panel))}
 .tts-toolbar .grid{margin:0;grid-template-columns:minmax(150px,.75fr) minmax(250px,1.35fr) minmax(175px,.82fr)}
@@ -465,8 +460,7 @@ html:has(body.tts-page){overflow-x:clip}
 .tts-feedback .status{margin:0;padding-top:10px}
 .app-version{position:absolute;right:22px;bottom:15px;color:var(--muted);font-size:.68rem;opacity:.75}
 .history{padding:18px 20px;border-radius:16px}
-.history-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:8px}
-.history-hint{color:var(--muted);font-size:.74rem}
+.history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .history li{padding:10px 4px}
 .history li.is-active{padding-left:12px;padding-right:8px}
 
@@ -487,17 +481,14 @@ html:has(body.tts-page){overflow-x:clip}
   .tts-page header>div{min-width:0}
   .tts-heading{gap:10px}
   .tts-brand-logo{width:52px;height:52px;border-radius:12px}
-  .tts-product-label{font-size:.56rem;letter-spacing:.11em}
   .tts-page h1{font-size:1.35rem}
-  .tts-page .sub{font-size:.8rem;line-height:1.35}
   .tts-page #tema{flex:none;width:44px;height:44px;min-height:44px;padding:0}
   .tts-card{border-radius:16px}
   .tts-workspace,.tts-source-pane,.tts-output-pane{width:100%;min-width:0;max-width:100%}
   .tts-source-pane,.tts-output-pane{padding:14px}
   .pane-heading{align-items:center;margin-bottom:10px}
-  .pane-heading h2{font-size:1rem}
   .pane-kicker{font-size:.61rem}
-  .count-badge,.live-badge{padding:4px 8px;font-size:.66rem}
+  .count-badge{padding:4px 8px;font-size:.66rem}
   .tts-source-pane textarea{min-height:180px;max-height:46vh;resize:vertical;padding:13px;font-size:.92rem}
   .source-actions{margin-top:9px}
   .source-actions .small{min-height:44px;padding:7px 11px;font-size:.8rem}
@@ -530,8 +521,23 @@ html:has(body.tts-page){overflow-x:clip}
   .tts-card .player{padding:9px 12px 11px}
   .tts-feedback{padding:0 16px 13px}
   .app-version{position:static;padding-top:8px;font-size:.65rem}
-  .history-heading{align-items:flex-start}
-  .history-hint{display:none}
+  .history-heading{align-items:center}
+  /* Riwayat mobile: satu baris judul, tanggal ringkas, aksi ikon kecil. */
+  .history{padding:14px 12px;border-radius:14px}
+  .history-heading{margin-bottom:4px}
+  .history-heading .pane-kicker{font-size:.58rem}
+  .history li{gap:2px;padding:9px 2px}
+  .history li.is-active{padding-left:10px;padding-right:4px;border-radius:9px}
+  .history li button.txt{padding:4px 6px}
+  .history-item__title{font-size:.88rem;line-height:1.4}
+  .history-item__dates{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin-top:3px}
+  .history-item__datetime{margin-top:0;font-size:.68rem;opacity:.85}
+  .history-item__datetime::before{content:attr(data-label) " · "}
+  .history-item__dates:has(.history-item__datetime--last) .history-item__datetime--first{display:none}
+  .history-item__now{margin-top:3px;font-size:.66rem;flex-basis:100%}
+  .history .history-action{width:36px;height:36px;border-radius:9px}
+  .history .history-action svg{width:17px;height:17px}
+  .history .empty{font-size:.82rem}
 }
 
 @media (max-width:380px){
@@ -539,7 +545,6 @@ html:has(body.tts-page){overflow-x:clip}
   .tts-page header{align-items:flex-start}
   .tts-brand-logo{width:46px;height:46px}
   .tts-nav-back{display:none}
-  .tts-page .sub{max-width:240px}
   .tts-source-pane,.tts-output-pane{padding:12px}
   .pane-heading{gap:7px}
   .count-badge{max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
