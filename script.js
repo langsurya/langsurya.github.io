@@ -707,28 +707,12 @@ function bootTtsApp() {
   let queue = [], idx = 0, state = 'idle', token = 0, source = '', speechCancelled = false, chunkTimer = null, stalledRetries = 0;
   let currentCharOffset = 0, pendingResumeIndex = 0, activeHistoryText = null, saveTimer = null;
   let historyController;
-  let lastHistoryLabel = '';
   // Menandai riwayat yang sedang aktif dibacakan agar daftar riwayat dapat
   // menyorot entri tersebut tanpa menunggu perubahan penyimpanan.
   function setActiveHistory(text){
     const next = text ? text.trim() : null;
     if (next === activeHistoryText) return;
     activeHistoryText = next;
-    lastHistoryLabel = '';
-    historyController?.render();
-  }
-  // Label status mengikuti state pemutar; hanya berubah saat state berubah.
-  function activeHistoryLabel(){
-    if (state === 'playing') return 'Sedang dibacakan';
-    if (state === 'paused') return 'Dijeda';
-    if (state === 'preparing') return 'Menyiapkan';
-    return 'Terakhir dipilih';
-  }
-  function syncHistoryLabel(){
-    if (!activeHistoryText) return;
-    const label = activeHistoryLabel();
-    if (label === lastHistoryLabel) return;
-    lastHistoryLabel = label;
     historyController?.render();
   }
   // undefined = belum ada sesi, sehingga Uji Suara mengikuti select.
@@ -879,7 +863,6 @@ function bootTtsApp() {
     if (s === 'playing') startClock(); else stopClock();
     if (s === 'playing' && wakeLockMessage) el.status.textContent = wakeLockMessage;
     syncLockOverlay();
-    syncHistoryLabel();
   }
   const playerController = createPlayerController({ appState, onStateChange:setState });
   const speechService = createSpeechService({ synth, Utterance:SpeechSynthesisUtterance, matchMedia, acronymPronunciations });
@@ -1627,24 +1610,15 @@ function bootTtsApp() {
       title.textContent = (item.pinned ? '📌 ' : '') + firstLine.trim();
       const dates = document.createElement('span');
       dates.className = 'history-item__dates';
-      if (isActive) {
-        const now = document.createElement('span');
-        now.className = 'history-item__now';
-        now.innerHTML = '<i aria-hidden="true"></i> ';
-        now.append(activeHistoryLabel());
-        dates.appendChild(now);
-      }
       const date = document.createElement('time');
-      date.className = 'history-item__datetime history-item__datetime--first';
-      date.dataset.label = 'Dibuat';
-      date.textContent = formatHistoryDate(item.createdAt);
+      date.className = 'history-item__datetime';
+      date.textContent = 'First: ' + formatHistoryDate(item.createdAt);
       date.dateTime = item.createdAt || '';
       dates.appendChild(date);
       if (item.lastReadAt) {
         const lastRead = document.createElement('time');
-        lastRead.className = 'history-item__datetime history-item__datetime--last';
-        lastRead.dataset.label = 'Terakhir';
-        lastRead.textContent = formatHistoryDate(item.lastReadAt);
+        lastRead.className = 'history-item__datetime';
+        lastRead.textContent = 'Last: ' + formatHistoryDate(item.lastReadAt);
         lastRead.dateTime = item.lastReadAt;
         dates.appendChild(lastRead);
       }
@@ -1652,6 +1626,7 @@ function bootTtsApp() {
       if (isActive) b.setAttribute('aria-current', 'true');
       b.append(title, dates);
       b.onclick = () => {
+        historyController.touch(item.text);
         setActiveHistory(item.text);
         const session = {
           text:item.text,

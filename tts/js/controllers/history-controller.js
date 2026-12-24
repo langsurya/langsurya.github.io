@@ -11,7 +11,7 @@ export function createHistoryController({ storage, limit = 8, pinLimit = 3, onCh
     return Number.isFinite(timestamp) ? timestamp : 0;
   };
   const ordered = list => [
-    ...list.filter(item => item.pinned),
+    ...list.filter(item => item.pinned).sort((a, b) => lastActivity(b) - lastActivity(a)),
     ...list.filter(item => !item.pinned).sort((a, b) => lastActivity(b) - lastActivity(a))
   ];
   const persist = () => {
@@ -33,6 +33,16 @@ export function createHistoryController({ storage, limit = 8, pinLimit = 3, onCh
       const remaining = items.filter(item => item.text !== normalizedText);
       items = ordered([entry, ...remaining]).slice(0, limit);
       persist();
+    },
+    touch(text) {
+      const normalizedText = text.trim();
+      const item = items.find(entry => entry.text === normalizedText);
+      if (!item) return false;
+      item.lastReadAt = new Date().toISOString();
+      items = ordered(items);
+      storage.setHistory(items);
+      emit();
+      return true;
     },
     remove(index) {
       if (index < 0 || index >= items.length) return;
