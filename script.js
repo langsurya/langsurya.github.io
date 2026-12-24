@@ -1538,6 +1538,31 @@ function bootTtsApp() {
     }).format(date);
   }
 
+  const deleteDialog = $('history-delete-dialog');
+  const deletePreview = $('history-delete-preview');
+  const deleteCancel = $('history-delete-cancel');
+  const deleteConfirm = $('history-delete-confirm');
+  let pendingDelete = null;
+  deleteCancel.onclick = () => deleteDialog.close();
+  deleteDialog.addEventListener('close', () => { pendingDelete = null; });
+  deleteDialog.addEventListener('click', event => {
+    if (event.target === deleteDialog) deleteDialog.close();
+  });
+  deleteConfirm.onclick = () => {
+    if (!pendingDelete) return;
+    const index = historyController.getItems().findIndex(item =>
+      item.text === pendingDelete.text && item.createdAt === pendingDelete.createdAt
+    );
+    if (index !== -1) historyController.remove(index);
+    deleteDialog.close();
+  };
+  function confirmHistoryDeletion(item){
+    pendingDelete = { text:item.text, createdAt:item.createdAt };
+    deletePreview.textContent = item.text.split(/\r?\n/).find(line => line.trim())?.trim() || item.text;
+    deleteDialog.showModal();
+    deleteCancel.focus();
+  }
+
   function renderHistory(history){
     el.riwayat.innerHTML = '';
     if (!history.length){
@@ -1599,9 +1624,7 @@ function bootTtsApp() {
       d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg>';
       d.title = 'Hapus dari riwayat';
       d.setAttribute('aria-label', 'Hapus dari riwayat');
-      d.onclick = () => {
-        if (window.confirm('Hapus bacaan ini dari riwayat?')) historyController.remove(i);
-      };
+      d.onclick = () => confirmHistoryDeletion(item);
       li.append(b, pin, d); el.riwayat.appendChild(li);
     });
   }

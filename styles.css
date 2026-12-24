@@ -817,3 +817,33 @@ html.tts-locked,html.tts-locked body{overflow:hidden;overscroll-behavior:none}
   .refresh-update{right:10px;bottom:calc(var(--footer-h,0px) + 10px)}
 }
 
+/* Konfirmasi penghapusan riwayat */
+.history-delete-dialog{
+  width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);
+  padding:26px;border:1px solid var(--line);border-radius:16px;
+  background:var(--panel);color:var(--ink);
+  box-shadow:0 24px 70px rgba(0,0,0,.25);
+}
+.history-delete-dialog:not([open]){display:none}
+.history-delete-dialog::backdrop{background:rgba(4,13,18,.62);backdrop-filter:blur(3px)}
+.history-delete-icon{
+  display:grid;place-items:center;width:50px;height:50px;margin-bottom:18px;
+  border-radius:12px;background:color-mix(in srgb,var(--danger) 12%,var(--panel));color:var(--danger);
+}
+.history-delete-icon svg{width:25px;height:25px}
+.history-delete-dialog h2{margin:0 0 8px;font-size:1.18rem;line-height:1.3}
+.history-delete-dialog p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.55}
+.history-delete-preview{
+  margin-top:16px!important;padding:12px;border:1px solid var(--line);border-radius:8px;
+  background:var(--bg);color:var(--ink)!important;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.history-delete-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.history-delete-actions button{min-height:44px;padding:10px 16px}
+.history-delete-confirm{background:var(--danger);border-color:var(--danger);color:#fff}
+.history-delete-confirm:hover:not(:disabled){filter:brightness(.92);border-color:var(--danger)}
+@media (max-width:480px){
+  .history-delete-dialog{padding:20px}
+  .history-delete-actions button{flex:1;padding:10px}
+}
+

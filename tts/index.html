@@ -8,7 +8,7 @@
 <link rel="icon" type="image/jpeg" sizes="16x16" href="../assets/images/img16x16.jpg">
 <link rel="icon" type="image/jpeg" sizes="48x48" href="../assets/images/img48x48.jpg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/images/img192x192.jpg">
-<link rel="stylesheet" href="../styles.css?v=20261224-1542">
+<link rel="stylesheet" href="../styles.css?v=20261224-1600">
 </head>
 <body class="tts-page">
 <main>
@@ -237,6 +237,19 @@
   </section>
 </main>
 
+<dialog id="history-delete-dialog" class="history-delete-dialog" aria-labelledby="history-delete-title" aria-describedby="history-delete-description">
+  <div class="history-delete-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg>
+  </div>
+  <h2 id="history-delete-title">Hapus riwayat bacaan?</h2>
+  <p id="history-delete-description">Bacaan ini akan dihapus dari riwayat dan tidak dapat dikembalikan.</p>
+  <p id="history-delete-preview" class="history-delete-preview"></p>
+  <div class="history-delete-actions">
+    <button id="history-delete-cancel" type="button">Batal</button>
+    <button id="history-delete-confirm" type="button" class="history-delete-confirm">Hapus riwayat</button>
+  </div>
+</dialog>
+
 <button id="refresh-update" class="refresh-update" type="button" hidden aria-label="Muat versi terbaru" title="Muat versi terbaru">
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7v5h-5M4 17v-5h5M5.8 9a7 7 0 0 1 11.7-2L20 12M4 12l2.5 5a7 7 0 0 0 11.7-2"/></svg>
   <span>Update tersedia</span>
@@ -295,6 +308,6 @@
   </button>
 </div>
 
-<script type="module" src="../script.js?v=20261224-1542"></script>
+<script type="module" src="../script.js?v=20261224-1600"></script>
 </body>
 </html>
