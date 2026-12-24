@@ -6,9 +6,13 @@ export function createHistoryController({ storage, limit = 8, pinLimit = 3, onCh
       ? { text:item, createdAt:null, lastReadAt:null, pinned:false, progress:null }
       : { ...item, lastReadAt:item.lastReadAt || null, pinned:item.pinned === true }
   );
+  const lastActivity = item => {
+    const timestamp = Date.parse(item.lastReadAt || item.createdAt || '');
+    return Number.isFinite(timestamp) ? timestamp : 0;
+  };
   const ordered = list => [
     ...list.filter(item => item.pinned),
-    ...list.filter(item => !item.pinned)
+    ...list.filter(item => !item.pinned).sort((a, b) => lastActivity(b) - lastActivity(a))
   ];
   const persist = () => {
     storage.setHistory(items);
@@ -27,10 +31,7 @@ export function createHistoryController({ storage, limit = 8, pinLimit = 3, onCh
         ? { ...existing, lastReadAt:now }
         : { text:normalizedText, createdAt:now, lastReadAt:null, pinned:false, progress:null };
       const remaining = items.filter(item => item.text !== normalizedText);
-      items = ordered(entry.pinned
-        ? [entry, ...remaining]
-        : [...remaining.filter(item => item.pinned), entry, ...remaining.filter(item => !item.pinned)]
-      ).slice(0, limit);
+      items = ordered([entry, ...remaining]).slice(0, limit);
       persist();
     },
     remove(index) {
@@ -43,7 +44,7 @@ export function createHistoryController({ storage, limit = 8, pinLimit = 3, onCh
       if (!item) return false;
       if (!item.pinned && items.filter(entry => entry.pinned).length >= pinLimit) return false;
       item.pinned = !item.pinned;
-      items = ordered(items);
+      items = ordered(item.pinned ? [item, ...items.filter(entry => entry !== item)] : items);
       persist();
       return true;
     },

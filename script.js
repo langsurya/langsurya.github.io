@@ -1517,10 +1517,10 @@ function bootTtsApp() {
       const firstLine = item.text.split(/\r?\n/).find(line => line.trim()) || item.text;
       const title = document.createElement('span');
       title.className = 'history-item__title';
-      title.textContent = firstLine.trim();
+      title.textContent = (item.pinned ? '📌 ' : '') + firstLine.trim();
       const date = document.createElement('time');
       date.className = 'history-item__datetime';
-      date.textContent = 'Pertama dibaca: ' + formatHistoryDate(item.createdAt);
+      date.textContent = 'First: ' + formatHistoryDate(item.createdAt);
       date.dateTime = item.createdAt || '';
       const dates = document.createElement('span');
       dates.className = 'history-item__dates';
@@ -1528,7 +1528,7 @@ function bootTtsApp() {
       if (item.lastReadAt) {
         const lastRead = document.createElement('time');
         lastRead.className = 'history-item__datetime';
-        lastRead.textContent = 'Terakhir dibaca: ' + formatHistoryDate(item.lastReadAt);
+        lastRead.textContent = 'Last: ' + formatHistoryDate(item.lastReadAt);
         lastRead.dateTime = item.lastReadAt;
         dates.appendChild(lastRead);
       }
