@@ -298,13 +298,24 @@ function bootTtsApp() {
   /* ---------- tema ---------- */
   const savedTheme = store.get('tts:tema', null);
   if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+  function currentTheme(){
+    return document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
+  }
+  function syncThemeButton(){
+    const theme = currentTheme();
+    const label = theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap';
+    el.tema.setAttribute('aria-label', label);
+    el.tema.title = label;
+  }
   el.tema.onclick = () => {
-    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-    const now = document.documentElement.dataset.theme || (dark ? 'dark' : 'light');
-    const next = now === 'dark' ? 'light' : 'dark';
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     store.set('tts:tema', next);
+    syncThemeButton();
   };
+  darkQuery.addEventListener?.('change', syncThemeButton);
+  syncThemeButton();
 
   /* ---------- versi web / cache ---------- */
   function updateAppVersionBadge(){
@@ -614,6 +625,8 @@ function bootTtsApp() {
   el.teks.addEventListener('input', () => {
     cancelActiveSession('Teks diubah.');
     el.resumeActions.hidden = true;
+    // Teks yang diedit bukan lagi riwayat aktif yang sedang dibacakan.
+    if (activeHistoryText && el.teks.value.trim() !== activeHistoryText) setActiveHistory(null);
     updateCount();
   });
   el.teks.value = '';
@@ -694,6 +707,30 @@ function bootTtsApp() {
   let queue = [], idx = 0, state = 'idle', token = 0, source = '', speechCancelled = false, chunkTimer = null, stalledRetries = 0;
   let currentCharOffset = 0, pendingResumeIndex = 0, activeHistoryText = null, saveTimer = null;
   let historyController;
+  let lastHistoryLabel = '';
+  // Menandai riwayat yang sedang aktif dibacakan agar daftar riwayat dapat
+  // menyorot entri tersebut tanpa menunggu perubahan penyimpanan.
+  function setActiveHistory(text){
+    const next = text ? text.trim() : null;
+    if (next === activeHistoryText) return;
+    activeHistoryText = next;
+    lastHistoryLabel = '';
+    historyController?.render();
+  }
+  // Label status mengikuti state pemutar; hanya berubah saat state berubah.
+  function activeHistoryLabel(){
+    if (state === 'playing') return 'Sedang dibacakan';
+    if (state === 'paused') return 'Dijeda';
+    if (state === 'preparing') return 'Menyiapkan';
+    return 'Terakhir dipilih';
+  }
+  function syncHistoryLabel(){
+    if (!activeHistoryText) return;
+    const label = activeHistoryLabel();
+    if (label === lastHistoryLabel) return;
+    lastHistoryLabel = label;
+    historyController?.render();
+  }
   // undefined = belum ada sesi, sehingga Uji Suara mengikuti select.
   // null = sesi sengaja tidak menemukan voice khusus dan hanya memakai lang.
   let playbackVoice, playbackLang = null;
@@ -754,6 +791,7 @@ function bootTtsApp() {
   function showResumeChoice(session, message = 'Posisi bacaan terakhir dipulihkan.') {
     if (!session?.text) return false;
     el.teks.value = session.text;
+    setActiveHistory(session.text);
     updateCount();
     queue = chunkText(session.text);
     source = session.text;
@@ -841,6 +879,7 @@ function bootTtsApp() {
     if (s === 'playing') startClock(); else stopClock();
     if (s === 'playing' && wakeLockMessage) el.status.textContent = wakeLockMessage;
     syncLockOverlay();
+    syncHistoryLabel();
   }
   const playerController = createPlayerController({ appState, onStateChange:setState });
   const speechService = createSpeechService({ synth, Utterance:SpeechSynthesisUtterance, matchMedia, acronymPronunciations });
@@ -1352,6 +1391,7 @@ function bootTtsApp() {
     if (completed){ remaining = 0; showTime(); } else { recalcTime(); }
     el.pLabel.textContent = completed ? 'Selesai' : 'Siap diputar';
     el.status.textContent = msg;
+    setActiveHistory(null);
     playerController.stop(msg);
     wakeLockService.dispose();
     if (completed) storage.clearReadingSession();
@@ -1374,6 +1414,7 @@ function bootTtsApp() {
     el.pCount.textContent = '';
     el.pBar.style.width = '0%';
     el.pLabel.textContent = 'Siap diputar';
+    setActiveHistory(null);
     playerController.stop(message);
     if (message) el.status.textContent = message;
     syncLockOverlay();
@@ -1436,7 +1477,7 @@ function bootTtsApp() {
     readerController.render(source, queue);
     playerController.play({ index:idx, queueLength:queue.length });
     historyController.add(original.trim());
-    activeHistoryText = original.trim();
+    setActiveHistory(original.trim());
     el.resumeActions.hidden = true;
     updateMediaSession();
     saveReadingSession(true);
@@ -1513,6 +1554,7 @@ function bootTtsApp() {
   el.berkas.onchange = async () => {
     const f = el.berkas.files[0]; if (!f) return;
     el.teks.value = await f.text(); updateCount();
+    setActiveHistory(null);
     dropStaleQueue();
     syncFooterState();
     el.status.textContent = 'File "' + f.name + '" dimuat.';
@@ -1520,6 +1562,7 @@ function bootTtsApp() {
   };
   el.bersih.onclick = () => {
     el.teks.value = '';
+    setActiveHistory(null);
     updateCount();
     dropStaleQueue();
     recalcTime();
@@ -1554,6 +1597,7 @@ function bootTtsApp() {
       item.text === pendingDelete.text && item.createdAt === pendingDelete.createdAt
     );
     if (index !== -1) historyController.remove(index);
+    if (pendingDelete.text === activeHistoryText) setActiveHistory(null);
     deleteDialog.close();
   };
   function confirmHistoryDeletion(item){
@@ -1574,17 +1618,26 @@ function bootTtsApp() {
     history.forEach((item, i) => {
       const li = document.createElement('li');
       if (item.pinned) li.classList.add('is-pinned');
+      const isActive = Boolean(activeHistoryText) && item.text === activeHistoryText;
+      if (isActive) li.classList.add('is-active');
       const b = document.createElement('button');
       const firstLine = item.text.split(/\r?\n/).find(line => line.trim()) || item.text;
       const title = document.createElement('span');
       title.className = 'history-item__title';
       title.textContent = (item.pinned ? '📌 ' : '') + firstLine.trim();
+      const dates = document.createElement('span');
+      dates.className = 'history-item__dates';
+      if (isActive) {
+        const now = document.createElement('span');
+        now.className = 'history-item__now';
+        now.innerHTML = '<i aria-hidden="true"></i> ';
+        now.append(activeHistoryLabel());
+        dates.appendChild(now);
+      }
       const date = document.createElement('time');
       date.className = 'history-item__datetime';
       date.textContent = 'First: ' + formatHistoryDate(item.createdAt);
       date.dateTime = item.createdAt || '';
-      const dates = document.createElement('span');
-      dates.className = 'history-item__dates';
       dates.appendChild(date);
       if (item.lastReadAt) {
         const lastRead = document.createElement('time');
@@ -1594,9 +1647,10 @@ function bootTtsApp() {
         dates.appendChild(lastRead);
       }
       b.className = 'txt'; b.type = 'button'; b.title = item.text;
+      if (isActive) b.setAttribute('aria-current', 'true');
       b.append(title, dates);
       b.onclick = () => {
-        activeHistoryText = item.text;
+        setActiveHistory(item.text);
         const session = {
           text:item.text,
           chunkIndex:item.progress?.chunkIndex || 0,

@@ -206,7 +206,7 @@ button.danger{color:var(--danger)}
   min-width:0;overflow:hidden;
 }
 .history-item__title{
-  display:block;color:var(--text);line-height:1.45;
+  display:block;color:var(--ink);line-height:1.45;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .history-item__datetime{
@@ -214,6 +214,27 @@ button.danger{color:var(--danger)}
 }
 .history-item__dates{display:block}
 .history li.is-pinned{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+/* Riwayat yang sedang dibacakan: penanda kiri + label status. */
+.history li.is-active{
+  position:relative;border-radius:10px;
+  padding-left:12px;padding-right:8px;
+  background:color-mix(in srgb,var(--accent) 12%,transparent);
+  box-shadow:inset 3px 0 0 var(--accent);
+}
+.history li.is-active .history-item__title{color:var(--accent);font-weight:700}
+.history-item__now{
+  display:inline-flex;align-items:center;gap:6px;margin-top:5px;
+  color:var(--accent);font-size:.7rem;font-weight:750;letter-spacing:.02em;
+}
+.history-item__now i{
+  width:6px;height:6px;flex:none;border-radius:50%;background:currentColor;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);
+  animation:history-pulse 1.4s ease-in-out infinite;
+}
+@keyframes history-pulse{50%{opacity:.35;transform:scale(.8)}}
+@media (prefers-reduced-motion:reduce){
+  .history-item__now i{animation:none}
+}
 .history .history-action{
   display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;
   border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);
@@ -321,8 +342,46 @@ input[type=range]::-moz-range-thumb{
   radial-gradient(circle at 12% 0%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 30rem),
   var(--bg)}
 .tts-page main{max-width:1240px}
-.tts-page header{margin-bottom:18px}
+/* overflow-x:hidden pada body menjadikannya scroll container sehingga sticky
+   tidak berfungsi. clip memotong overflow tanpa membuat scroll container. */
+body.tts-page{overflow-x:clip}
+html:has(body.tts-page){overflow-x:clip}
+/* Header menempel di atas agar tombol tema selalu terjangkau saat menggulir. */
+.tts-page header{
+  position:sticky;top:0;z-index:calc(var(--z-preview) - 1);
+  margin:0 -8px 18px;padding:10px 8px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);
+}
+@supports not (background:color-mix(in srgb,red 50%,blue)){
+  .tts-page header{background:var(--bg)}
+}
 .tts-page h1{font-size:clamp(1.65rem,3vw,2.15rem);letter-spacing:-.035em}
+/* Tombol tema berbasis ikon: matahari saat tema gelap, bulan saat tema terang. */
+.theme-toggle{
+  display:grid;place-items:center;flex:none;
+  width:42px;height:42px;padding:0;border-radius:50%;
+  color:var(--muted);background:var(--panel);
+  transition:color .18s,border-color .18s,background-color .18s,transform .18s;
+}
+.theme-toggle:hover:not(:disabled){color:var(--accent);border-color:var(--accent);transform:rotate(-12deg)}
+.theme-toggle svg{
+  grid-area:1/1;width:20px;height:20px;
+  fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  transition:opacity .2s,transform .25s;
+}
+.theme-toggle .icon-sun{opacity:0;transform:scale(.55) rotate(-45deg)}
+.theme-toggle .icon-moon{opacity:1;transform:none}
+:root[data-theme="dark"] .theme-toggle .icon-sun{opacity:1;transform:none}
+:root[data-theme="dark"] .theme-toggle .icon-moon{opacity:0;transform:scale(.55) rotate(45deg)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .theme-toggle .icon-sun{opacity:1;transform:none}
+  :root:not([data-theme="light"]) .theme-toggle .icon-moon{opacity:0;transform:scale(.55) rotate(45deg)}
+}
+@media (prefers-reduced-motion:reduce){
+  .theme-toggle,.theme-toggle svg{transition:none}
+}
 .tts-nav a{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:9px}
 .tts-nav a:hover{background:color-mix(in srgb,var(--accent) 8%,transparent);text-decoration:none}
 .tts-nav img{width:24px;height:24px;border-radius:6px;object-fit:cover;box-shadow:0 2px 7px color-mix(in srgb,#000 20%,transparent)}
@@ -409,6 +468,7 @@ input[type=range]::-moz-range-thumb{
 .history-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:8px}
 .history-hint{color:var(--muted);font-size:.74rem}
 .history li{padding:10px 4px}
+.history li.is-active{padding-left:12px;padding-right:8px}
 
 @media (max-width:900px){
   .tts-workspace{grid-template-columns:1fr;min-height:0}
@@ -423,14 +483,14 @@ input[type=range]::-moz-range-thumb{
   .tts-page{padding:calc(10px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
   .tts-page main{width:100%;min-width:0}
   .tts-page .tts-nav{margin:0 4px 8px}
-  .tts-page header{align-items:center;gap:8px;margin:0 4px 12px}
+  .tts-page header{align-items:center;gap:8px;margin:0 -8px 12px;padding:8px}
   .tts-page header>div{min-width:0}
   .tts-heading{gap:10px}
   .tts-brand-logo{width:52px;height:52px;border-radius:12px}
   .tts-product-label{font-size:.56rem;letter-spacing:.11em}
   .tts-page h1{font-size:1.35rem}
   .tts-page .sub{font-size:.8rem;line-height:1.35}
-  .tts-page #tema{flex:none;min-height:44px;padding:6px 10px}
+  .tts-page #tema{flex:none;width:44px;height:44px;min-height:44px;padding:0}
   .tts-card{border-radius:16px}
   .tts-workspace,.tts-source-pane,.tts-output-pane{width:100%;min-width:0;max-width:100%}
   .tts-source-pane,.tts-output-pane{padding:14px}
