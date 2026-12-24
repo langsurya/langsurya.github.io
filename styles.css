@@ -799,3 +799,21 @@ html.tts-locked,html.tts-locked body{overflow:hidden;overscroll-behavior:none}
   .player-dock,.lock-bar,.lock-unlock-fill{transition:none}
 }
 
+.refresh-update{
+  position:fixed;right:16px;bottom:calc(var(--footer-h,0px) + 12px);
+  z-index:var(--z-dialog);display:inline-flex;align-items:center;gap:8px;
+  min-height:44px;padding:10px 14px;border:1px solid var(--accent);
+  border-radius:8px;background:var(--accent);color:var(--accent-ink);
+  box-shadow:0 8px 24px color-mix(in srgb,var(--ink) 25%,transparent);
+  font-size:.82rem;
+}
+.refresh-update[hidden]{display:none}
+.refresh-update svg{
+  width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.refresh-update:hover:not(:disabled){filter:brightness(1.08)}
+@media (max-width:600px){
+  .refresh-update{right:10px;bottom:calc(var(--footer-h,0px) + 10px)}
+}
+

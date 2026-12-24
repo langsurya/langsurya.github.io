@@ -50,6 +50,42 @@ const [
 
 function bootTtsApp() {
   const $ = id => document.getElementById(id);
+  const updateButton = $('refresh-update');
+  if (updateButton) {
+    const currentVersion = new URL(import.meta.url).searchParams.get('v');
+    let checkingUpdate = false;
+    const checkForUpdate = async () => {
+      if (checkingUpdate || document.hidden || !currentVersion || !updateButton.hidden) return;
+      checkingUpdate = true;
+      try {
+        const checkUrl = new URL(window.location.href);
+        checkUrl.searchParams.set('_check', String(Date.now()));
+        const response = await fetch(checkUrl, { cache:'no-store' });
+        if (!response.ok) return;
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const script = page.querySelector('script[type="module"][src*="script.js"]');
+        if (!script) return;
+        const latestVersion = new URL(script.getAttribute('src'), response.url).searchParams.get('v');
+        if (latestVersion && latestVersion !== currentVersion) updateButton.hidden = false;
+      } catch {
+        // Kegagalan jaringan tidak mengganggu sesi membaca.
+      } finally {
+        checkingUpdate = false;
+      }
+    };
+    updateButton.onclick = () => {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.delete('_check');
+      nextUrl.searchParams.set('_refresh', String(Date.now()));
+      window.location.replace(nextUrl.href);
+    };
+    window.addEventListener('focus', checkForUpdate);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkForUpdate();
+    });
+    window.setInterval(checkForUpdate, 5 * 60 * 1000);
+    checkForUpdate();
+  }
   const el = {
     teks:$('teks'), hitung:$('hitung'), bahasa:$('bahasa'), suara:$('suara'),
     rate:$('rate'), pitch:$('pitch'), volume:$('volume'), textSize:$('text-size'),
