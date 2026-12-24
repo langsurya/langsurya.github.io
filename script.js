@@ -791,6 +791,14 @@ function bootTtsApp() {
     if (!saveTimer) saveTimer = setTimeout(write, 700);
   }
 
+  // Tombol Resume hanya bermakna jika memang ada posisi tersimpan; tanpa
+  // progres, tombol Restart menjadi Start dari awal saja.
+  function setResumeLabels(canResume) {
+    if (el.resumeLast) el.resumeLast.hidden = !canResume;
+    const restartLabel = el.restartReading?.querySelector('.resume-btn__text');
+    if (restartLabel) restartLabel.textContent = canResume ? 'Restart' : 'Start';
+  }
+
   function showResumeChoice(session, message = 'Posisi bacaan terakhir dipulihkan.') {
     if (!session?.text) return false;
     el.teks.value = session.text;
@@ -801,6 +809,7 @@ function bootTtsApp() {
     pendingResumeIndex = Math.min(Math.max(0, session.chunkIndex || 0), Math.max(0, queue.length - 1));
     idx = pendingResumeIndex;
     currentCharOffset = Math.max(0, session.charOffset || 0);
+    setResumeLabels(pendingResumeIndex > 0 || currentCharOffset > 0);
     readerController.render(source, queue);
     readerController.mark(idx);
     // Setelah memilih riwayat, pratinjau harus langsung menampilkan posisi
@@ -817,6 +826,17 @@ function bootTtsApp() {
     syncFooterState();
     if (el.readerFullTitle && fullPreviewOpen) el.readerFullTitle.textContent = previewTitle();
     return true;
+  }
+
+  // Di mobile tata letak tandan vertikal: teks sumber di atas, pratinjau di
+  // bawah. Setelah memilih riwayat, bawa pengguna langsung ke pratinjau agar
+  // tombol Lanjutkan/Mulai di awal terlihat dan tidak terklik Putar biasa.
+  function focusPreviewOnMobile() {
+    if (!el.previewPane || !matchMedia('(max-width: 900px)').matches) return;
+    requestAnimationFrame(() => {
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.previewPane.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    });
   }
 
   function restoreStoredSession() {
@@ -885,7 +905,7 @@ function bootTtsApp() {
     el.berhenti.disabled = s === 'idle';
     el.uji.disabled = s !== 'idle';
     el.mundur.disabled = el.maju.disabled = s === 'idle';
-    if (s === 'paused') el.pLabel.textContent = 'Dijeda';
+    if (s === 'paused') el.pLabel.textContent = 'Paused';
     if (s === 'playing') startClock(); else stopClock();
     if (s === 'playing' && wakeLockMessage) el.status.textContent = wakeLockMessage;
     syncLockOverlay();
@@ -1103,11 +1123,11 @@ function bootTtsApp() {
   }
 
   function lockStatusLabel(){
-    if (completedSession) return 'Selesai';
-    if (state === 'playing') return 'Memutar';
-    if (state === 'paused') return 'Dijeda';
-    if (state === 'preparing') return 'Menyiapkan';
-    return queue.length ? 'Siap diputar' : 'Menunggu teks';
+    if (completedSession) return 'Finished';
+    if (state === 'playing') return 'Playing';
+    if (state === 'paused') return 'Paused';
+    if (state === 'preparing') return 'Preparing';
+    return queue.length ? 'Ready' : 'Waiting for text';
   }
 
   function syncLockOverlay(){
@@ -1310,7 +1330,7 @@ function bootTtsApp() {
     saveReadingSession();
     readerController.mark(idx);
     readerController.center(idx);
-    el.pLabel.textContent = 'Membacakan…';
+    el.pLabel.textContent = 'Playing…';
     setProgress(idx);
     recalcTime();
     el.status.textContent = '';
@@ -1398,7 +1418,7 @@ function bootTtsApp() {
     el.pCount.textContent = '';
     completedSession = Boolean(completed);
     if (completed){ remaining = 0; showTime(); } else { recalcTime(); }
-    el.pLabel.textContent = completed ? 'Selesai' : 'Siap diputar';
+    el.pLabel.textContent = completed ? 'Finished' : 'Ready';
     el.status.textContent = msg;
     setActiveHistory(null);
     playerController.stop(msg);
@@ -1422,7 +1442,7 @@ function bootTtsApp() {
     recalcTime();
     el.pCount.textContent = '';
     el.pBar.style.width = '0%';
-    el.pLabel.textContent = 'Siap diputar';
+    el.pLabel.textContent = 'Ready';
     setActiveHistory(null);
     playerController.stop(message);
     if (message) el.status.textContent = message;
@@ -1509,7 +1529,7 @@ function bootTtsApp() {
     wakeLockService.dispose();
   }
   function resume(){
-    el.pLabel.textContent = 'Membacakan…';
+    el.pLabel.textContent = 'Playing…';
     playerController.resume({ index:idx, queueLength:queue.length });
     jumpTo(idx);
   }
@@ -1672,7 +1692,7 @@ function bootTtsApp() {
           charOffset:item.progress?.charOffset || 0
         };
         showResumeChoice(session, item.progress ? 'Riwayat dimuat pada posisi terakhir.' : 'Riwayat dimuat dari awal.');
-        if (!item.progress) el.resumeLast.textContent = 'Lanjutkan dari terakhir';
+        focusPreviewOnMobile();
         // Sengaja tidak memfokuskan textarea: di ponsel fokus tersebut
         // memunculkan keyboard dan menutupi pratinjau bacaan.
       };

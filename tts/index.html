@@ -8,7 +8,7 @@
 <link rel="icon" type="image/jpeg" sizes="16x16" href="../assets/images/img16x16.jpg">
 <link rel="icon" type="image/jpeg" sizes="48x48" href="../assets/images/img48x48.jpg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/images/img192x192.jpg">
-<link rel="stylesheet" href="../styles.css?v=20261225-0001">
+<link rel="stylesheet" href="../styles.css?v=20261225-0003">
 </head>
 <body class="tts-page">
 <main>
@@ -73,8 +73,14 @@
         <div id="reader" class="reader" hidden aria-label="Teks yang sedang dibacakan"></div>
         <button id="ikuti-bacaan" class="follow-btn" type="button" hidden>Kembali ke bacaan</button>
         <div id="resume-actions" class="resume-actions" hidden>
-          <button id="resume-last" class="small" type="button">Lanjutkan dari terakhir</button>
-          <button id="restart-reading" class="small" type="button">Mulai dari awal</button>
+          <button id="resume-last" class="resume-btn resume-btn--primary" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+            <span class="resume-btn__text">Resume</span>
+          </button>
+          <button id="restart-reading" class="resume-btn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>
+            <span class="resume-btn__text">Restart</span>
+          </button>
         </div>
       </aside>
     </div>
@@ -263,7 +269,7 @@
     </button>
     <div class="p-main">
       <div class="p-top">
-        <span id="p-label" class="p-label">Siap diputar</span>
+        <span id="p-label" class="p-label">Ready</span>
         <span id="p-title" class="p-title" hidden></span>
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span id="p-count" class="p-count"></span>
@@ -290,7 +296,7 @@
   </div>
   <h2 id="kunci-judul">Layar terkunci</h2>
   <p id="kunci-teks" class="lock-text">—</p>
-  <p id="kunci-status" class="lock-status">Dijeda</p>
+  <p id="kunci-status" class="lock-status">Paused</p>
   <div class="lock-track" aria-hidden="true"><div id="kunci-bar" class="lock-bar"></div></div>
   <p id="kunci-waktu" class="lock-time">--:-- / --:--</p>
   <button id="buka-kunci" class="lock-unlock" type="button">
@@ -299,6 +305,6 @@
   </button>
 </div>
 
-<script type="module" src="../script.js?v=20261225-0001"></script>
+<script type="module" src="../script.js?v=20261225-0003"></script>
 </body>
 </html>
