@@ -143,13 +143,19 @@ export function createReaderController({ reader, empty, player, panel, windowRef
     const spanRect = span.getBoundingClientRect();
     if (reader.scrollHeight > reader.clientHeight + 1) {
       const readerRect = reader.getBoundingClientRect();
-      reader.scrollBy({ top:(spanRect.top + spanRect.height / 2) - (readerRect.top + readerRect.height / 2), behavior:'smooth' });
+      const delta = (spanRect.top + spanRect.height / 2) - (readerRect.top + readerRect.height / 2);
+      // Lompat jauh (mis. membuka riwayat lain) langsung diposisikan tanpa
+      // animasi gulir panjang yang membuat fokus terasa lambat.
+      const behavior = Math.abs(delta) > reader.clientHeight ? 'auto' : 'smooth';
+      reader.scrollBy({ top:delta, behavior });
       return;
     }
     const playerRect = player?.getBoundingClientRect();
     const topEdge = playerRect?.top <= 1 && playerRect.bottom > 0 ? playerRect.bottom : 0;
     const middle = topEdge + (windowRef.innerHeight - topEdge) / 2;
-    windowRef.scrollBy({ top:(spanRect.top + spanRect.height / 2) - middle, behavior:'smooth' });
+    const delta = (spanRect.top + spanRect.height / 2) - middle;
+    const behavior = Math.abs(delta) > windowRef.innerHeight ? 'auto' : 'smooth';
+    windowRef.scrollBy({ top:delta, behavior });
   };
   return Object.freeze({ render, mark, markWord, center, clear, complete, getSpans:() => [...spans] });
 }

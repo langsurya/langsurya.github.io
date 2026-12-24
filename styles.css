@@ -155,6 +155,11 @@ button.danger{color:var(--danger)}
 .p-main{flex:1;min-width:160px}
 .p-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:.88rem}
 .p-label{font-weight:600}
+.p-title{
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--muted);font-size:.78rem;font-weight:600;
+}
+.p-title[hidden]{display:none}
 .p-count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 .p-track{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
 .p-bar{height:100%;width:0;background:var(--accent);border-radius:inherit;transition:width .4s ease}
@@ -749,8 +754,9 @@ html.is-full-preview .player-dock-note{display:none}
   #atur-info{display:none}
   .player-dock .p-top{margin-bottom:2px;gap:5px;font-size:.72rem;min-width:0;line-height:1.25}
   .player-dock .p-label{
-    max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem;
+    max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem;
   }
+  .player-dock .p-title{font-size:.68rem;font-weight:650}
   .player-dock .p-count{font-size:.68rem;min-width:0}
   .player-dock .p-time{min-width:0;font-size:.72rem;white-space:nowrap}
   .player-dock .p-track{height:5px}
@@ -849,7 +855,8 @@ html.tts-locked,html.tts-locked body{overflow:hidden;overscroll-behavior:none}
 @media (max-width:380px){
   .lock-unlock{max-width:100%;padding:14px 16px;font-size:.8rem}
   .player-dock .p-time{font-size:.68rem}
-  .player-dock .p-label{max-width:32%}
+  .player-dock .p-label{max-width:26%}
+  .player-dock .p-title{font-size:.64rem}
 }
 
 @media (prefers-reduced-motion:reduce){

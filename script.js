@@ -90,7 +90,7 @@ function bootTtsApp() {
     teks:$('teks'), hitung:$('hitung'), bahasa:$('bahasa'), suara:$('suara'),
     rate:$('rate'), pitch:$('pitch'), volume:$('volume'), textSize:$('text-size'),
     putar:$('putar'), berhenti:$('berhenti'), uji:$('uji'),
-    player:$('player'), pLabel:$('p-label'), pCount:$('p-count'), pBar:$('p-bar'),
+    player:$('player'), pLabel:$('p-label'), pTitle:$('p-title'), pCount:$('p-count'), pBar:$('p-bar'),
     mundur:$('mundur'), maju:$('maju'), pTime:$('p-time'),
     status:$('status'), notice:$('notice'), reader:$('reader'), riwayat:$('riwayat'),
     muat:$('muat'), berkas:$('berkas'), bersih:$('bersih'), tema:$('tema'),
@@ -231,9 +231,16 @@ function bootTtsApp() {
     if (!el.panel.hidden && !el.panel.contains(e.target) && !el.atur.contains(e.target)) togglePanel(false);
   });
 
-  // Jangan tarik layar ke kalimat aktif saat pengguna sedang menggulir sendiri
+  // Jangan tarik layar ke kalimat aktif saat pengguna sedang menggulir pratinjau
+  // sendiri. Hanya gulir di dalam kotak pratinjau yang dihitung: menggulir
+  // halaman untuk menekan tombol riwayat tidak boleh memblokir auto-scroll.
   let userScrollAt = 0;
-  ['wheel', 'touchmove'].forEach(ev => window.addEventListener(ev, () => { userScrollAt = Date.now(); }, { passive:true }));
+  ['wheel', 'touchmove'].forEach(ev => window.addEventListener(ev, event => {
+    const target = event.target;
+    if (el.reader && target && (target === el.reader || el.reader.contains(target))) {
+      userScrollAt = Date.now();
+    }
+  }, { passive:true }));
 
   if (!('speechSynthesis' in window)) {
     el.notice.hidden = false;
@@ -707,12 +714,24 @@ function bootTtsApp() {
   let queue = [], idx = 0, state = 'idle', token = 0, source = '', speechCancelled = false, chunkTimer = null, stalledRetries = 0;
   let currentCharOffset = 0, pendingResumeIndex = 0, activeHistoryText = null, saveTimer = null;
   let historyController;
+  function historyTitleOf(text){
+    const line = (text || '').split(/\r?\n/).find(entry => entry.trim());
+    return line ? line.trim() : '';
+  }
+  function updatePlayerTitle(){
+    if (!el.pTitle) return;
+    const title = activeHistoryText ? historyTitleOf(activeHistoryText) : '';
+    el.pTitle.textContent = title;
+    el.pTitle.title = title;
+    el.pTitle.hidden = !title;
+  }
   // Menandai riwayat yang sedang aktif dibacakan agar daftar riwayat dapat
   // menyorot entri tersebut tanpa menunggu perubahan penyimpanan.
   function setActiveHistory(text){
     const next = text ? text.trim() : null;
     if (next === activeHistoryText) return;
     activeHistoryText = next;
+    updatePlayerTitle();
     historyController?.render();
   }
   // undefined = belum ada sesi, sehingga Uji Suara mengikuti select.
@@ -784,6 +803,13 @@ function bootTtsApp() {
     currentCharOffset = Math.max(0, session.charOffset || 0);
     readerController.render(source, queue);
     readerController.mark(idx);
+    // Setelah memilih riwayat, pratinjau harus langsung menampilkan posisi
+    // terakhir bacaan tanpa menunggu pemutaran atau gulir pengguna selesai.
+    userScrollAt = 0;
+    followPaused = false;
+    if (el.followBtn) el.followBtn.hidden = true;
+    readerController.center(idx);
+    readerController.markWord(idx, currentCharOffset);
     setProgress(idx);
     recalcTime();
     el.resumeActions.hidden = false;
@@ -1457,6 +1483,10 @@ function bootTtsApp() {
     if (!speechCancelled && (synth.speaking || synth.pending)) cancelSpeech();
     queue = chunkText(source); idx = Math.min(Math.max(0, resumeIndex), Math.max(0, queue.length - 1)); stalledRetries = 0;
     currentCharOffset = 0;
+    // Mulai memutar adalah tindakan pengguna: auto-scroll langsung aktif
+    // kembali tanpa menunggu jeda gulir sebelumnya habis.
+    userScrollAt = 0;
+    followPaused = false;
     readerController.render(source, queue);
     playerController.play({ index:idx, queueLength:queue.length });
     historyController.add(original.trim());
@@ -1626,6 +1656,14 @@ function bootTtsApp() {
       if (isActive) b.setAttribute('aria-current', 'true');
       b.append(title, dates);
       b.onclick = () => {
+        // Memuat riwayat lain saat masih memutar harus menghentikan sesi
+        // lama lebih dulu; kalau tidak, antrean baru dan suara lama tercampur
+        // dan tombol "Lanjutkan dari terakhir" tidak berfungsi karena state
+        // masih dianggap sedang memutar.
+        if (state !== 'idle' || appState.getSnapshot().translation.status === 'loading') {
+          if (state !== 'idle') saveReadingSession(true);
+          cancelActiveSession('');
+        }
         historyController.touch(item.text);
         setActiveHistory(item.text);
         const session = {
@@ -1635,7 +1673,8 @@ function bootTtsApp() {
         };
         showResumeChoice(session, item.progress ? 'Riwayat dimuat pada posisi terakhir.' : 'Riwayat dimuat dari awal.');
         if (!item.progress) el.resumeLast.textContent = 'Lanjutkan dari terakhir';
-        el.teks.focus();
+        // Sengaja tidak memfokuskan textarea: di ponsel fokus tersebut
+        // memunculkan keyboard dan menutupi pratinjau bacaan.
       };
       const pin = document.createElement('button');
       pin.className = 'history-action history-pin';
