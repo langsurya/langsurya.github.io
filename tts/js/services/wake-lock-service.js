@@ -10,9 +10,12 @@ const DEFAULT_MESSAGES = Object.freeze({
 // kebijakan perangkat, atau sisa layar mati). Penahan harus diperiksa berkala
 // dan diambil ulang selama sesi membaca masih aktif; kalau tidak, layar HP
 // mati dan terkunci sendiri di tengah bacaan yang panjang.
-const WATCHDOG_INTERVAL_MS = 15000;
+const WATCHDOG_INTERVAL_MS = 5000;
 const RETRY_MIN_MS = 2000;
 const RETRY_MAX_MS = 60000;
+
+const VERSION_QUERY = new URL(import.meta.url).search;
+const { createKeepAwakeVideo } = await import('./keep-awake-video.js' + VERSION_QUERY);
 
 export function createWakeLockService({
   navigatorRef = navigator,
@@ -27,6 +30,8 @@ export function createWakeLockService({
   clearTimeoutImpl = clearTimeout
 } = {}) {
   const msg = { ...DEFAULT_MESSAGES, ...messages };
+  // Cadangan penahan layar berbasis video mikro; aktif selama bacaan berjalan.
+  const keepAwakeVideo = createKeepAwakeVideo({ documentRef });
   let lock = null;
   let wanted = false;
   let request = null;
@@ -90,8 +95,13 @@ export function createWakeLockService({
     if (watchdogTimer) return;
     watchdogTimer = setIntervalImpl(() => {
       if (!wanted || disposed) { stopWatchdog(); return; }
+      if (!isVisible()) return;
+      // Video mikro harus tetap diputar selama bacaan aktif; browser bisa
+      // menghentikannya setelah layar sempat mati atau perubahan fokus.
+      keepAwakeVideo.start();
+      if (!secureContext || !navigatorRef.wakeLock) return;
       if (lock?.released === true) lock = null;
-      if (!isVisible() || lock || request || retryTimer) return;
+      if (lock || request || retryTimer) return;
       hold(true);
     }, WATCHDOG_INTERVAL_MS);
     // Timer Node dipakai di test: jangan menahan proses tetap hidup.
@@ -157,12 +167,17 @@ export function createWakeLockService({
       retryDelay = RETRY_MIN_MS;
       deniedNotified = false;
       stopTimers();
+      keepAwakeVideo.stop();
       const current = lock;
       lock = null;
       if (current) try { await current.release(); } catch {}
       notify('', false);
       return true;
     }
+    // Cadangan video mulai lebih dulu, bahkan saat halaman bukan HTTPS atau
+    // browser tanpa Screen Wake Lock API.
+    if (isVisible()) keepAwakeVideo.start();
+    ensureWatchdog();
     if (!secureContext) {
       notify(msg.insecure(), true);
       return false;
@@ -171,7 +186,6 @@ export function createWakeLockService({
       notify(msg.unsupported(), true);
       return false;
     }
-    ensureWatchdog();
     if (lock?.released === true) lock = null;
     if (lock) return true;
     if (!isVisible()) return false;
@@ -186,6 +200,7 @@ export function createWakeLockService({
       // Referensi lama dibersihkan, tetapi `wanted` dipertahankan agar
       // penahan diambil ulang begitu halaman terlihat kembali.
       clearRetry();
+      keepAwakeVideo.stop();
       const current = lock;
       lock = null;
       if (current) try { await current.release(); } catch {}
@@ -200,6 +215,7 @@ export function createWakeLockService({
     wanted = false;
     requestGeneration++;
     stopTimers();
+    keepAwakeVideo.stop();
     try { oscillator?.stop(); } catch {}
     try { oscillator?.disconnect(); } catch {}
     oscillator = null;

@@ -1009,7 +1009,9 @@ function bootTtsApp() {
   document.addEventListener('pointerdown', () => {
     if (state !== 'playing') return;
     if (isMobileAudioKeepAwake()) wakeLockService.keepAudioAwake(true);
-    if (!wakeLockService.isHeld()) wakeLockService.hold(true)?.catch?.(() => {});
+    // hold(true) idempoten: mengambil ulang wake lock bila hilang sekaligus
+    // memastikan video keep-awake kembali diputar setelah gestur pengguna.
+    wakeLockService.hold(true)?.catch?.(() => {});
   }, { passive:true });
 
   function setState(s){

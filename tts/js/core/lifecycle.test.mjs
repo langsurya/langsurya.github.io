@@ -294,6 +294,52 @@ test('wake lock tidak menjadwalkan ulang saat halaman tersembunyi', async () => 
   assert.equal(scheduled.length, 0);
 });
 
+function createFakeDocument() {
+  const created = [];
+  const createElement = tag => {
+    const listeners = new Map();
+    const element = {
+      tag,
+      attributes:{},
+      children:[],
+      paused:true,
+      ended:false,
+      plays:0,
+      style:{},
+      duration:NaN,
+      currentTime:0,
+      setAttribute(name, value) { this.attributes[name] = value; },
+      appendChild(child) { this.children.push(child); return child; },
+      addEventListener(type, listener) { listeners.set(type, listener); },
+      play() { this.paused = false; this.plays++; return Promise.resolve(); },
+      pause() { this.paused = true; }
+    };
+    created.push(element);
+    return element;
+  };
+  return { visibilityState:'visible', createElement, created };
+}
+
+test('video keep-awake cadangan berjalan saat hold(true) dan berhenti saat hold(false)', async () => {
+  const fakeDocument = createFakeDocument();
+  const service = createWakeLockService({
+    navigatorRef:{},
+    documentRef:fakeDocument,
+    windowRef:{},
+    secureContext:true,
+    setIntervalImpl: () => 1,
+    clearIntervalImpl: () => {}
+  });
+  await service.hold(true);
+  const video = fakeDocument.created.find(element => element.tag === 'video');
+  assert.ok(video, 'elemen video cadangan harus dibuat');
+  assert.equal(video.muted, true);
+  assert.equal(video.plays, 1);
+  assert.equal(video.paused, false);
+  await service.hold(false);
+  assert.equal(video.paused, true);
+});
+
 /* ---------- waktu sisa / total ---------- */
 
 test('format waktu memakai mm:ss dan h:mm:ss tanpa tanda minus', () => {
