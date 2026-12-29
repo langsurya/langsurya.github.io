@@ -840,9 +840,15 @@ function bootTtsApp() {
   let wakeLockMessage = '';
 
   function setWakeLockMessage(message, warning = false){
+    const previous = wakeLockMessage;
     wakeLockMessage = message;
     el.player.dataset.wakeLock = warning ? 'warning' : message ? 'active' : 'off';
     el.player.title = message;
+    // Setelah penahan diambil ulang, hapus pesan peringatan lama agar status
+    // tidak terlihat seolah bacaan gagal.
+    if (state === 'playing' && previous && !warning && message && el.status.textContent === previous) {
+      el.status.textContent = '';
+    }
   }
 
   const wakeLockService = createWakeLockService({
@@ -953,6 +959,24 @@ function bootTtsApp() {
     return showResumeChoice(session);
   }
 
+  const isMobileAudioKeepAwake = () => matchMedia('(max-width: 600px)').matches;
+
+  // Layar bisa sempat mati/terkunci (tombol daya, kebijakan perangkat, atau
+  // penahan layar yang dilepas sistem). Saat halaman kembali terlihat, penahan
+  // layar, audio keep-awake, dan ucapan harus dipulihkan — termasuk ketika
+  // fitur kunci layar TTS sedang aktif.
+  function resumePlaybackAfterVisible() {
+    if (state !== 'playing' || document.visibilityState !== 'visible') return;
+    if (isMobileAudioKeepAwake()) wakeLockService.keepAudioAwake(true);
+    wakeLockService.hold(true);
+    // Jangan memulai ulang bila ucapan masih berjalan atau sedang dijadwalkan.
+    if (chunkTimer || synth.speaking || synth.pending) return;
+    const restored = storage.getReadingSession();
+    if (restored?.status !== 'playing') return;
+    try { jumpTo(Math.min(restored.chunkIndex, queue.length - 1)); }
+    catch { showResumeChoice(restored, t('msg.bgStopped')); }
+  }
+
   document.addEventListener('visibilitychange', async () => {
     try {
       if (document.visibilityState === 'hidden') {
@@ -961,22 +985,10 @@ function bootTtsApp() {
         return;
       }
       await wakeLockService.handleVisibilityChange();
+      resumePlaybackAfterVisible();
       if (locked){
-        // Layar terkunci tidak boleh mengubah sesi bacaan; cukup pastikan
-        // wake lock kembali aktif bila masih memutar.
-        if (state === 'playing') wakeLockService.hold(true);
+        // Overlay kunci tetap dipertahankan; segarkan status dan sisa waktu.
         syncLockOverlay();
-        return;
-      }
-      if (state === 'playing') {
-        wakeLockService.hold(true);
-        if (!synth.speaking && !synth.pending) {
-          const restored = storage.getReadingSession();
-          if (restored?.status === 'playing') {
-            try { jumpTo(Math.min(restored.chunkIndex, queue.length - 1)); }
-            catch { showResumeChoice(restored, t('msg.bgStopped')); }
-          }
-        }
       }
     } catch {
       const restored = storage.getReadingSession();
@@ -984,10 +996,20 @@ function bootTtsApp() {
     }
   });
 
+  // Page Lifecycle (Chrome Android): halaman yang di-freeze di latar juga
+  // dipulihkan lewat event `resume` walau visibilitychange tidak berpasangan.
+  document.addEventListener('resume', resumePlaybackAfterVisible);
+  window.addEventListener('focus', () => {
+    if (document.visibilityState === 'visible') resumePlaybackAfterVisible();
+  });
+
   // Beberapa browser Chromium turunan hanya mengizinkan permintaan Wake Lock
-  // langsung dari interaksi pengguna. Coba lagi pada sentuhan saat membaca.
+  // dan resume AudioContext langsung dari interaksi pengguna. Coba lagi pada
+  // sentuhan saat membaca.
   document.addEventListener('pointerdown', () => {
-    if (state === 'playing' && !wakeLockService.isHeld()) wakeLockService.hold(true)?.catch?.(() => {});
+    if (state !== 'playing') return;
+    if (isMobileAudioKeepAwake()) wakeLockService.keepAudioAwake(true);
+    if (!wakeLockService.isHeld()) wakeLockService.hold(true)?.catch?.(() => {});
   }, { passive:true });
 
   function setState(s){
@@ -996,10 +1018,19 @@ function bootTtsApp() {
     // desktop tertentu justru berebut kanal dengan speech synthesis dan
     // membuat suara patah-patah.
     if (s === 'playing') {
-      wakeLockService.keepAudioAwake(matchMedia('(max-width: 600px)').matches);
+      if (isMobileAudioKeepAwake()) wakeLockService.keepAudioAwake(true);
+      wakeLockService.hold(true);
+    } else if (s === 'preparing') {
+      // Sesi baru (termasuk terjemahan) tetap menahan layar agar tidak mati
+      // sebelum pemutaran dimulai. AudioContext dibuat di sini karena
+      // preparing masih berjalan di dalam gestur klik pengguna.
+      if (isMobileAudioKeepAwake()) wakeLockService.keepAudioAwake(true);
       wakeLockService.hold(true);
     } else {
-      wakeLockService.dispose();
+      // Jeda/berhenti: lepas penahan layar dan suspend audio keep-awake.
+      // AudioContext tidak ditutup agar bisa di-resume tanpa gestur baru.
+      wakeLockService.keepAudioAwake(false);
+      wakeLockService.hold(false);
     }
     el.player.dataset.state = s;
     const lbl = s === 'playing' ? t('player.pause') : s === 'paused' ? t('player.resume') : s === 'preparing' ? t('player.preparing') : t('player.play');
@@ -1307,8 +1338,12 @@ function bootTtsApp() {
     if (on){
       syncLockOverlay();
       if (persist) store.set('tts:kunci_layar', true);
-      // Pemutaran tidak diubah sama sekali; wake lock dipertahankan.
-      if (state === 'playing') wakeLockService.hold(true)?.catch?.(() => {});
+      // Pemutaran tidak diubah sama sekali; penahan layar dan audio keep-awake
+      // dipertahankan selama fitur kunci layar TTS aktif.
+      if (state === 'playing') {
+        if (isMobileAudioKeepAwake()) wakeLockService.keepAudioAwake(true);
+        wakeLockService.hold(true)?.catch?.(() => {});
+      }
       if (gesture) requestFullscreenBestEffort(true);
       focusSafely(el.bukaKunci);
     } else {
@@ -1632,7 +1667,6 @@ function bootTtsApp() {
     playerController.pause({ index:idx, queueLength:queue.length });
     setProgress(idx);
     recalcTime();
-    wakeLockService.dispose();
   }
   function resume(){
     el.pLabel.textContent = t('status.playing');

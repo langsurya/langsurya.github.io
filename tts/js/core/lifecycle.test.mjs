@@ -190,7 +190,7 @@ test('cancel restores cancelled translation state', () => {
   assert.equal(appState.getSnapshot().translation.status, 'cancelled');
 });
 
-function createWakeLockHarness() {
+function createWakeLockHarness(timerRef = {}) {
   const locks = [];
   let requests = 0;
   const documentRef = { visibilityState:'visible' };
@@ -217,7 +217,8 @@ function createWakeLockHarness() {
     navigatorRef,
     documentRef,
     windowRef:{},
-    secureContext:true
+    secureContext:true,
+    ...timerRef
   });
   return { documentRef, locks, service, getRequests:() => requests };
 }
@@ -255,6 +256,42 @@ test('wake lock remains optional when unsupported', async () => {
   });
   assert.equal(await service.hold(true), false);
   assert.equal(service.isHeld(), false);
+});
+
+test('wake lock diambil ulang saat sistem melepasnya di halaman terlihat', async () => {
+  const scheduled = [];
+  const harness = createWakeLockHarness({
+    setTimeoutImpl: (callback, delay) => scheduled.push({ callback, delay }),
+    clearTimeoutImpl: () => {},
+    setIntervalImpl: () => 1,
+    clearIntervalImpl: () => {}
+  });
+  await harness.service.hold(true);
+  assert.equal(harness.getRequests(), 1);
+  // Sistem melepas penahan saat halaman masih terlihat (hemat baterai/dll.).
+  await harness.locks[0].release();
+  assert.equal(harness.service.isHeld(), false);
+  assert.equal(scheduled.length, 1);
+  assert.ok(scheduled[0].delay >= 1000);
+  scheduled[0].callback();
+  assert.equal(await harness.service.hold(true), true);
+  assert.equal(harness.getRequests(), 2);
+  assert.equal(harness.service.isHeld(), true);
+});
+
+test('wake lock tidak menjadwalkan ulang saat halaman tersembunyi', async () => {
+  const scheduled = [];
+  const harness = createWakeLockHarness({
+    setTimeoutImpl: (callback, delay) => scheduled.push({ callback, delay }),
+    clearTimeoutImpl: () => {},
+    setIntervalImpl: () => 1,
+    clearIntervalImpl: () => {}
+  });
+  await harness.service.hold(true);
+  harness.documentRef.visibilityState = 'hidden';
+  await harness.service.handleVisibilityChange();
+  assert.equal(harness.service.isHeld(), false);
+  assert.equal(scheduled.length, 0);
 });
 
 /* ---------- waktu sisa / total ---------- */

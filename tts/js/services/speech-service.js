@@ -30,7 +30,7 @@ export function normalizeTextForSpeech(text, acronymPronunciations = {}, languag
     .trim();
 }
 
-export function createSpeechService({ synth, Utterance, matchMedia, acronymPronunciations = {}, setIntervalImpl = setInterval, clearIntervalImpl = clearInterval } = {}) {
+export function createSpeechService({ synth, Utterance, matchMedia, acronymPronunciations = {}, setIntervalImpl = setInterval, clearIntervalImpl = clearInterval, documentRef = typeof document === 'undefined' ? null : document } = {}) {
   let cancelled = false;
 
   function cancel() {
@@ -84,6 +84,15 @@ export function createSpeechService({ synth, Utterance, matchMedia, acronymPronu
     synth.speak(utterance);
     watchdog = setIntervalImpl(() => {
       if (ended || cancelled) return clearIntervalImpl(watchdog);
+      // Saat halaman tersembunyi (layar HP mati/terkunci), mesin suara mobile
+      // dapat berhenti tanpa memicu onend. Jangan anggap kalimat selesai lalu
+      // melompati kalimat berikutnya; pemulihan dilakukan script.js begitu
+      // halaman terlihat kembali.
+      if (documentRef?.visibilityState === 'hidden') {
+        idle = 0;
+        lastActivity = Date.now();
+        return;
+      }
       const now = Date.now();
       if (!mobile && ((hasBoundary && now - lastActivity > 12000) || now > hardDeadline)) {
         ended = true;
